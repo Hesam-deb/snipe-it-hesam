@@ -15,6 +15,8 @@ use App\Models\CustomField;
 use App\Models\CustomFieldset;
 use App\Models\Department;
 use App\Models\Depreciation;
+use App\Models\Document;
+use App\Models\DocumentTemplate;
 use App\Models\License;
 use App\Models\Location;
 use App\Models\Maintenance;
@@ -37,6 +39,8 @@ use App\Policies\CustomFieldPolicy;
 use App\Policies\CustomFieldsetPolicy;
 use App\Policies\DepartmentPolicy;
 use App\Policies\DepreciationPolicy;
+use App\Policies\DocumentPolicy;
+use App\Policies\DocumentTemplatePolicy;
 use App\Policies\LicensePolicy;
 use App\Policies\LocationPolicy;
 use App\Policies\MaintenancePolicy;
@@ -77,6 +81,8 @@ class AuthServiceProvider extends ServiceProvider
         CustomFieldset::class => CustomFieldsetPolicy::class,
         Department::class => DepartmentPolicy::class,
         Depreciation::class => DepreciationPolicy::class,
+        Document::class => DocumentPolicy::class,
+        DocumentTemplate::class => DocumentTemplatePolicy::class,
         License::class => LicensePolicy::class,
         Location::class => LocationPolicy::class,
         Maintenance::class => MaintenancePolicy::class,

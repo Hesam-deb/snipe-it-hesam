@@ -10,11 +10,13 @@ use App\Models\SnipeSCIMConfig;
 use App\Observers\AssetObserver;
 use App\Observers\MaintenanceObserver;
 use App\Observers\SettingObserver;
+use App\Support\Jalali\Jalali;
 use App\View\Composers\ImpersonationBannerComposer;
 use App\View\Composers\SidebarComposer;
 use Illuminate\Http\Client\Response as HttpClientResponse;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Routing\UrlGenerator;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
@@ -78,6 +80,11 @@ class AppServiceProvider extends ServiceProvider
         Paginator::useBootstrap();
 
         $this->mergeMcpTrustedListsFromSettings();
+
+        // Jalali (Persian) date presentation — single conversion point (Phase 1 §18)
+        Blade::directive('jalali', function ($expression) {
+            return "<?php echo \App\Support\Jalali\Jalali::format({$expression}); ?>";
+        });
 
         View::composer('layouts.default', SidebarComposer::class);
         View::composer('partials.impersonation-banner', ImpersonationBannerComposer::class);

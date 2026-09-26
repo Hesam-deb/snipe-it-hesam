@@ -33,6 +33,7 @@
                     <x-tabs.accessory-tab count="{{ $user->accessories_count }}"/>
                     <x-tabs.consumable-tab count="{{ $user->consumables_count }}"/>
                     <x-tabs.maintenance-tab count="{{ $user->assigned_maintenances_count }}"/>
+                    <x-tabs.documents-tab count="{{ \App\Models\Document::forUser($user->id)->count() }}"/>
                     <x-tabs.files-tab :item="$user" count="{{ $user->uploads_count }}"/>
                     <x-tabs.eula-tab count="{{ $user->eulas_count }}"/>
                     @can('view', \App\Models\Location::class)
@@ -405,6 +406,11 @@
                             :route="route('api.maintenances.index', ['checked_out_to_id' => $user->id, 'checked_out_to_type' => \App\Models\User::class])"
                             export_filename="export-maintenances-{{ str_slug($user->username) }}-{{ date('Y-m-d') }}"
                         />
+                    </x-tabs.pane>
+
+                    {{-- Documents tab (Phase 1 document engine) --}}
+                    <x-tabs.pane name="documents" :table_header="trans('documents.general.documents')">
+                        @include('documents/partials/user-documents', ['user' => $user])
                     </x-tabs.pane>
 
                     <x-tabs.pane name="managed-users" :count="$user->manages_users_count">
