@@ -503,6 +503,10 @@
                             <x-button.checkin permission="checkin" :item="$asset" :route="route('hardware.checkin.create', $asset->id)"/>
                         @endif
 
+                        @if ($asset->checkedOutToUser() && $asset->assignedTo)
+                            <x-button.create-document :user="$asset->assignedTo" :asset="$asset"/>
+                        @endif
+
                         <x-button.edit :item="$asset" :route="route('hardware.edit', $asset->id)"/>
                         <x-button.clone :item="$asset" :route="route('clone/hardware', $asset->id)"/>
                         <x-button.note :item="$asset" :route="route('clone/hardware', $asset->id)"/>

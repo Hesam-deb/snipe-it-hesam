@@ -5,6 +5,9 @@
         ->get();
 @endphp
 
+@if ($asset->checkedOutToUser() && $asset->assignedTo)
+    <p><x-button.create-document :user="$asset->assignedTo" :asset="$asset" :wide="true"/></p>
+@endif
 <div class="table-responsive">
     <table class="table table-hover">
         <thead>
@@ -21,7 +24,7 @@
                 <tr>
                     <td><a href="{{ route('documents.show', $document) }}">{{ $document->number }}</a></td>
                     <td>{{ trans('documents.types.'.$document->type) }}</td>
-                    <td><x-document-status :status="$document->status" /></td>
+                    <td><x-document-status :status="$document->status" :expired="(bool) $document->replaced_by_id" /></td>
                     <td>{{ $document->assignedTo?->present()->fullName }}</td>
                     <td>{{ $document->created_at }}</td>
                 </tr>

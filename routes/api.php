@@ -1734,4 +1734,11 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
         ]
     )->name('api.asset.documents');
 
+    Route::post('hardware/{asset}/handover-form',
+        [
+            Api\DocumentsController::class,
+            'handoverForm',
+        ]
+    )->name('api.asset.handover-form');
+
 }); // end API routes

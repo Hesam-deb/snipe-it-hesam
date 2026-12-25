@@ -22,6 +22,9 @@ Route::group(['middleware' => ['auth']], function () {
             ->push(trans('documents.general.create'))
         );
 
+    Route::get('documents/assigned-assets/{user}', [DocumentsController::class, 'assignedAssets'])
+        ->name('documents.assigned-assets');
+
     Route::post('documents', [DocumentsController::class, 'store'])
         ->name('documents.store');
 
@@ -44,6 +47,9 @@ Route::group(['middleware' => ['auth']], function () {
 
     Route::post('documents/{document}/sign', [DocumentsController::class, 'sign'])
         ->name('documents.sign');
+
+    Route::post('documents/{document}/print-time', [DocumentsController::class, 'printTime'])
+        ->name('documents.print-time');
 
     Route::post('documents/{document}/fields', [DocumentsController::class, 'fields'])
         ->name('documents.fields');

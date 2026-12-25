@@ -5,6 +5,9 @@
         ->get();
 @endphp
 
+@if ($user->assets()->exists())
+    <p><x-button.create-document :user="$user" :wide="true"/></p>
+@endif
 <div class="table-responsive">
     <table class="table table-hover">
         <thead>
@@ -25,7 +28,7 @@
                 <tr>
                     <td><a href="{{ route('documents.show', $document) }}">{{ $document->number }}</a></td>
                     <td>{{ trans('documents.types.'.$document->type) }}</td>
-                    <td><x-document-status :status="$document->status" /></td>
+                    <td><x-document-status :status="$document->status" :expired="(bool) $document->replaced_by_id" /></td>
                     <td><bdi dir="ltr">{{ count($progress['obtained']) }} / {{ count($progress['required']) }}</bdi></td>
                     <td>{{ $document->created_at }}</td>
                 </tr>

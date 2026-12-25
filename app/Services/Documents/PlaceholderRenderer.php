@@ -82,7 +82,7 @@ class PlaceholderRenderer
             'current_user.name' => trim(($current?->first_name ?? '').' '.($current?->last_name ?? '')),
         ];
 
-        foreach (['asset_tag', 'serial', 'name', 'model', 'manufacturer', 'location', 'purchase_date', 'warranty_expiration', 'status'] as $field) {
+        foreach (['asset_tag', 'serial', 'name', 'model', 'manufacturer', 'location', 'default_location', 'purchase_date', 'warranty_expiration', 'status'] as $field) {
             $context['asset.'.$field] = $first[$field] ?? '';
         }
 

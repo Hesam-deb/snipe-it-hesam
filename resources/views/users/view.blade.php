@@ -504,6 +504,10 @@
                         </a>
                         @endif
 
+                        @if ($user->assets_count > 0)
+                            <x-button.create-document :user="$user"/>
+                        @endif
+
                         @can('checkout', \App\Models\Asset::class)
                             @if (($user->assets_count + $user->accessories_count + $user->licenses_count) > 0)
                                 <a href="{{ route('users.transfer.show', $user) }}" class="btn btn-sm btn-theme hidden-print" data-tooltip="true" data-title="{{ trans('admin/users/general.transfer.button_tooltip') }}">

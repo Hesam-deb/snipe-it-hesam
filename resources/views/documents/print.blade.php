@@ -118,7 +118,19 @@
             <article class="document-body">{!! $preview['body'] !!}</article>
         </td></tr></tbody></table>
     </main>
-    <script nonce="{{ csrf_token() }}">document.getElementById('print-document').addEventListener('click', async function () { await document.fonts.ready; window.print(); });</script>
+    <script nonce="{{ csrf_token() }}">document.getElementById('print-document').addEventListener('click', async function () {
+            @if ($editable ?? false)
+                const response = await fetch(@js(route('documents.print-time', $document)), { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('#document-edit [name="_token"]').value } });
+                if (!response.ok) {
+                    location.reload(); // Signed or changed by someone else in the meantime.
+                    return;
+                }
+                const { time } = await response.json();
+                document.querySelectorAll('[data-live="document.time"]').forEach(function (copy) { copy.textContent = time; });
+            @endif
+            await document.fonts.ready;
+            window.print();
+        });</script>
     @if ($editable ?? false)
     <script nonce="{{ csrf_token() }}">
         const form = document.getElementById('document-edit');
@@ -188,6 +200,9 @@
                 form.elements[cell.dataset.edit]?.remove(); // The server copies these from the asset.
                 showLiveCell(cell);
             });
+            if (row === firstItem) {
+                showLive('asset.default_location', plain(asset.rtd_location?.name));
+            }
             setValue('swap[' + itemId + ']', asset.id);
             closePicker();
         };
@@ -247,6 +262,18 @@
             field.setAttribute('contenteditable', 'plaintext-only');
             if (!field.isContentEditable) {
                 field.setAttribute('contenteditable', 'true'); // Firefox before 136
+            }
+            if (field.dataset.blank) {
+                field.addEventListener('focus', function () {
+                    if (field.textContent === field.dataset.blank) {
+                        field.textContent = '';
+                    }
+                });
+                field.addEventListener('blur', function () {
+                    if (field.innerText.trim() === '') {
+                        field.textContent = field.dataset.blank;
+                    }
+                });
             }
             field.addEventListener('input', function () {
                 setValue(field.dataset.edit, field.innerText.trim());

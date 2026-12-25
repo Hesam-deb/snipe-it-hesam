@@ -21,6 +21,7 @@ class PlaceholderRegistry
         'checkout.expected_return_formatted' => 'Expected return (selected calendar)',
         'document.date' => 'Document date (Gregorian)',
         'document.date_jalali' => 'Document date (Jalali)',
+        'document.time' => 'Time of printing',
 
         'user.name' => 'Employee full name',
         'user.username' => 'Employee username',
@@ -43,6 +44,7 @@ class PlaceholderRegistry
         'asset.model' => 'Model (first item)',
         'asset.manufacturer' => 'Manufacturer (first item)',
         'asset.location' => 'Location (first item)',
+        'asset.default_location' => 'Default location (first item)',
         'asset.purchase_date' => 'Purchase date (first item)',
         'asset.warranty_expiration' => 'Warranty expiration (first item)',
         'asset.status' => 'Status (first item)',
@@ -70,6 +72,7 @@ class PlaceholderRegistry
             'checkout.date' => now()->format('Y-m-d'), 'checkout.expected_return' => now()->addMonth()->format('Y-m-d'),
             'document.date' => now()->format($config['date_format']), 'document.date_formatted' => app(DocumentLayout::class)->date(now(), $config),
             'document.date_jalali' => \App\Support\Jalali\Jalali::format(now(), $config['date_format']),
+            'document.time' => now()->format('H:i'),
             'asset.name' => trans('documents.general.sample_asset'), 'asset.asset_tag' => 'ASSET-001',
         ]);
     }

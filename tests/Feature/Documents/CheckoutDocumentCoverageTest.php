@@ -5,6 +5,7 @@ namespace Tests\Feature\Documents;
 use App\Models\Asset;
 use App\Models\CheckoutAcceptance;
 use App\Models\Document;
+use App\Models\DocumentTemplate;
 use App\Models\PredefinedKit;
 use App\Models\User;
 use App\Services\Documents\DocumentLayout;
@@ -236,7 +237,7 @@ class CheckoutDocumentCoverageTest extends TestCase
                 'custom_2' => ['key' => 'custom_2', 'label' => 'Place', 'source' => ''] + $field,
             ]],
         ];
-        $template = \App\Models\DocumentTemplate::sole();
+        $template = DocumentTemplate::sole();
         $url = route('documents.templates.update', $template);
         $bad = $form;
         $bad['header_config']['fields']['custom_1']['source'] = 'user.password';
@@ -266,7 +267,7 @@ class CheckoutDocumentCoverageTest extends TestCase
 
     public function test_print_preview_edits_everything_but_the_agreement_until_someone_signs(): void
     {
-        $template = \App\Models\DocumentTemplate::sole();
+        $template = DocumentTemplate::sole();
         app(TemplateService::class)->publishVersion($template, ['eula_enabled' => true, 'eula_title' => 'Terms', 'eula_body' => 'I, {{user.name}}, will be nice.', 'eula_version' => '2'], $this->admin);
         [$one, $two] = Asset::factory()->count(2)->create()->all();
         $this->actingAs($this->admin)->post(route('hardware.bulkcheckout.store'), ['selected_assets' => [$one->id, $two->id], 'checkout_to_type' => 'user', 'assigned_user' => $this->employee->id]);
@@ -332,5 +333,132 @@ class CheckoutDocumentCoverageTest extends TestCase
         $this->assertSame([$other->id], $this->itemIds($document));
         $this->assertSame([$other->serial, 'Typed name', $other->status->name], [$item->serial, $item->name, $item->status_name]);
         $this->assertSame($other->serial, $document->fresh()->data['asset.serial']);
+    }
+
+    public function test_dotted_lines_in_the_header_can_be_filled_in(): void
+    {
+        $text = "By: {{user.name}}\nDelivery time: ..........\nمکان تحویل: ..........";
+        $template = DocumentTemplate::sole();
+        $template->update(['header_config' => ['right_text' => $text]]);
+        app(TemplateService::class)->publishVersion($template, ['eula_enabled' => true, 'eula_title' => 'Terms', 'eula_body' => 'Sign here: ..........', 'eula_version' => '2'], $this->admin);
+        $this->employee->update(['last_name' => 'Dots.......']);
+        $this->checkOut(Asset::factory()->create());
+        $document = Document::sole();
+        $layout = app(DocumentLayout::class);
+        $this->assertSame(['Delivery time', 'مکان تحویل'], array_values($layout->emptyFields($document)));
+        $this->assertSame(2, substr_count($layout->header($document), '>..........<'));
+        $this->assertStringNotContainsString('data-edit', $layout->header($document, true));
+
+        $page = $this->get(route('documents.web-print', $document))->assertOk();
+        $page->assertSee('data-edit="fields[blank_right_text_0]"', false)->assertSee('data-edit="fields[blank_right_text_1]"', false)
+            ->assertDontSee('blank_right_text_2');
+        $this->post(route('documents.fields', $document), ['fields' => ['blank_right_text_1' => 'Room <5>', 'blank_right_text_9' => 'x']])->assertSessionMissing('error');
+        $document->refresh();
+        $header = $layout->header($document, true);
+        $this->assertStringContainsString('Delivery time: <bdi>..........</bdi>', $header);
+        $this->assertStringContainsString('مکان تحویل: <bdi>Room &lt;5&gt;</bdi>', $header);
+        $this->assertArrayNotHasKey('field.blank_right_text_9', $document->data);
+        $this->assertStringContainsString('Sign here: ..........', $layout->terms($document));
+    }
+
+    public function test_delivery_time_and_place_have_defaults_that_can_be_typed_over(): void
+    {
+        $template = DocumentTemplate::sole();
+        $template->update(['header_config' => ['right_text' => "Time: {{document.time}}\nPlace: {{asset.default_location}}\nRoom: .........."]]);
+        app(TemplateService::class)->publishVersion($template, [], $this->admin);
+        $location = \App\Models\Location::factory()->create(['name' => 'Head <office>']);
+        $this->travelTo(now()->setTime(9, 5));
+        $this->checkOut(Asset::factory()->create(['rtd_location_id' => $location->id]));
+        $document = Document::sole();
+        $header = fn () => app(DocumentLayout::class)->header($document->refresh(), true);
+        $this->assertStringContainsString('Time: <bdi>09:05</bdi>', $header());
+        $this->assertStringContainsString('Place: <bdi>Head &lt;office&gt;</bdi>', $header());
+        $this->assertSame(['Time', 'Place', 'Room'], array_values(app(DocumentLayout::class)->emptyFields($document)));
+
+        // Looking does not change the document, printing does.
+        $this->travelTo(now()->setTime(11, 30));
+        $this->get(route('documents.web-print', $document))->assertOk()->assertSee('<bdi data-live="document.time">11:30</bdi>', false);
+        $this->assertStringContainsString('09:05', $header());
+        $this->post(route('documents.print-time', $document))->assertOk()->assertJson(['time' => '11:30']);
+        $this->assertStringContainsString('11:30', $header());
+        $this->travelTo(now()->setTime(12, 0));
+        $this->get(route('documents.pdf', $document))->assertOk();
+        $this->assertStringContainsString('12:00', $header());
+
+        $this->post(route('documents.fields', $document), ['fields' => ['blank_time' => '08:15', 'blank_location' => 'Lobby']])->assertSessionMissing('error');
+        $this->get(route('documents.pdf', $document))->assertOk();
+        $this->assertStringContainsString('Time: <bdi>08:15</bdi>', $header());
+        $this->assertStringContainsString('Place: <bdi>Lobby</bdi>', $header());
+
+        $this->sign($document);
+        $pdf = $document->refresh()->pdf_sha256;
+        $this->travelTo(now()->setTime(15, 0));
+        $this->get(route('documents.pdf', $document))->assertOk();
+        $this->assertSame($pdf, $document->refresh()->pdf_sha256, 'A signed document never changes.');
+        $this->actingAs($this->employee)->post(route('documents.print-time', $document))->assertForbidden();
+    }
+
+    public function test_documents_made_by_hand_know_which_assets_are_new(): void
+    {
+        $this->listInDocuments('separate');
+        $signed = Asset::factory()->create();
+        $this->checkOut($signed);
+        $this->sign($old = Document::sole());
+        // Assigned while creating the asset: no document was made, so it is still new to this person.
+        $new = Asset::factory()->assignedToUser($this->employee)->create(['last_checkout' => now()]);
+
+        $page = fn (Asset $asset) => $this->actingAs($this->admin)->get(route('hardware.show', $asset))->assertOk();
+        $link = fn (array $query) => e(route('documents.create', $query));
+        $page($new)->assertSee($link(['assigned_to_id' => $this->employee->id, 'asset_id' => $new->id]), false);
+        $page(Asset::factory()->create())->assertDontSee(route('documents.create').'?', false);
+        $this->get(route('users.show', $this->employee))->assertOk()->assertSee($link(['assigned_to_id' => $this->employee->id]), false);
+        $this->get(route('documents.create', ['assigned_to_id' => $this->employee->id, 'asset_id' => $new->id]))->assertOk()->assertSee($this->employee->last_name);
+
+        $rows = $this->getJson(route('documents.assigned-assets', $this->employee))->assertOk()->json();
+        $this->assertEquals([$signed->id => $old->number, $new->id => null], array_column($rows, 'signed_on', 'id'));
+        $this->actingAs(User::factory()->create())->getJson(route('documents.assigned-assets', $this->employee))->assertForbidden();
+
+        $input = ['document_template_id' => DocumentTemplate::sole()->id, 'assigned_to_id' => $this->employee->id, 'asset_source' => 'all'];
+        $marks = fn () => Document::latest('id')->first()->items->mapWithKeys(fn ($item) => [$item->item_id => $item->snapshot['is_new']])->all();
+        $this->actingAs($this->admin)->post(route('documents.store'), $input)->assertSessionHasNoErrors();
+        $this->assertEquals([$signed->id => false, $new->id => true], $marks());
+
+        // Returned and received again: the old signature no longer counts.
+        $signed->update(['last_checkout' => now()->addMinute()]);
+        $this->post(route('documents.store'), $input)->assertSessionHasNoErrors();
+        $this->assertEquals([$signed->id => true, $new->id => true], $marks());
+    }
+
+    public function test_another_system_can_print_the_form_of_an_asset(): void
+    {
+        $template = DocumentTemplate::sole();
+        $template->update(['header_config' => ['right_text' => '{{current_user.name}} {{document.time}}']]);
+        app(TemplateService::class)->publishVersion($template->fresh(), [], $this->admin);
+        $print = fn (Asset $asset, string $by) => $this->actingAsForApi($this->admin)
+            ->postJson(route('api.asset.handover-form', $asset), ['delivered_by' => $by]);
+
+        $asset = Asset::factory()->create();
+        $print($asset, 'Real Person')->assertOk()->assertStatusMessageIs('error');
+        $this->assertSame(0, Document::count());
+
+        $this->actingAsForApi($this->admin)->postJson(route('api.asset.checkout', $asset), ['checkout_to_type' => 'user', 'assigned_user' => $this->employee->id])->assertStatusMessageIs('success');
+        $print($asset, 'Real Person')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $print($asset, 'Someone Else')->assertOk();
+        $this->assertSame('Real Person', Document::sole()->data['current_user.name']);
+
+        // Assigned without a form, such as while creating the asset: printing makes it.
+        $bare = Asset::factory()->assignedToUser($this->employee)->create(['last_checkout' => now()]);
+        $print($bare, 'Real Person')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertSame([$bare->id], $this->itemIds(Document::latest('id')->first()));
+
+        // Signed forms are printed as they were signed.
+        auth()->shouldUse('web');
+        $this->sign($signed = Document::latest('id')->first());
+        $hash = $signed->fresh()->pdf_sha256;
+        $print($bare, 'Someone Else')->assertOk();
+        $this->assertSame([2, $hash], [Document::count(), $signed->fresh()->pdf_sha256]);
+
+        $this->actingAsForApi(User::factory()->create(['permissions' => '{"assets.view":"1","documents.download":"1"}']))
+            ->postJson(route('api.asset.handover-form', $asset))->assertForbidden();
     }
 }

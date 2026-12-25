@@ -9,6 +9,7 @@ use App\Models\Setting;
 use App\Support\Jalali\Jalali;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class DocumentLayout
@@ -26,6 +27,12 @@ class DocumentLayout
         'terms_position' => 'after_assets', 'alignment' => 'start',
         'color' => '#000000', 'fields' => [], 'fields_position' => 'top',
     ];
+
+    /** Values with a default that someone can type over, by the key of what was typed. */
+    private const DEFAULTED = ['blank_time' => 'document.time', 'blank_location' => 'asset.default_location'];
+
+    /** A dotted line to write on, such as "Place: ..........", or one of the values above. */
+    private const BLANK = '/\.{5,}|…{2,}|\{\{\s*(?:document\.time|asset\.default_location)\s*\}\}/u';
 
     public const FOOTER_DEFAULTS = ['text' => '', 'show_footer' => true, 'show_pages' => true, 'font_size' => 7, 'alignment' => 'left'];
 
@@ -143,6 +150,9 @@ class DocumentLayout
     {
         $context = $document->data ?? [];
         $config = $this->headerConfig($document);
+        foreach (self::DEFAULTED as $typed => $key) {
+            $context[$key] = ($context['field.'.$typed] ?? '') ?: ($context[$key] ?? '');
+        }
         foreach (['document.date', 'checkout.date', 'checkout.expected_return'] as $key) {
             $date = $context[$key] ?? ($key === 'document.date' ? $document->created_at : null);
             if ($date) {
@@ -180,7 +190,30 @@ class DocumentLayout
         return $this->text($version->eula_body, $document, $version->snapshotField('eula_format', 'plain'));
     }
 
-    public function header(Document $document, bool $pdf = false): string
+    /**
+     * Dotted lines show what was filled in for this document, or stay dotted to write on paper.
+     */
+    private function headerText(string $side, Document $document, bool $editable): string
+    {
+        $filled = [];
+        $dotted = 0;
+        $context = $this->context($document);
+        $text = preg_replace_callback(self::BLANK, function (array $blank) use ($side, $context, $editable, &$filled, &$dotted) {
+            $source = trim($blank[0], '{} ');
+            $typed = array_search($source, self::DEFAULTED, true);
+            $key = $typed ?: 'blank_'.$side.'_'.$dotted++;
+            $dots = $typed ? str_repeat('.', 20) : $blank[0];
+            $value = $context[$typed ? $source : 'field.'.$key] ?? '';
+            $token = "\u{E002}".count($filled)."\u{E003}";
+            $filled[$token] = '<bdi'.($editable ? ' data-edit="fields['.$key.']" data-blank="'.$dots.'"' : '').'>'.e($value !== '' ? $value : $dots).'</bdi>';
+
+            return $token;
+        }, $this->headerConfig($document)[$side]);
+
+        return strtr($this->text($text, $document), $filled);
+    }
+
+    public function header(Document $document, bool $pdf = false, bool $editable = false): string
     {
         $config = $this->headerConfig($document);
         if (! $config['show_header']) {
@@ -197,7 +230,7 @@ class DocumentLayout
             $left[] = e(($document->data['company.name'] ?? '') ?: $settings->site_name);
         }
         if ($config['left_text']) {
-            $left[] = $this->text($config['left_text'], $document);
+            $left[] = $this->headerText('left_text', $document, $editable);
         }
         $right = [];
         if ($config['show_number']) {
@@ -207,7 +240,7 @@ class DocumentLayout
             $right[] = e($this->localizeNumbers($this->date($document->data['document.date'] ?? $document->created_at, $config), $document));
         }
         if ($config['right_text']) {
-            $right[] = $this->text($config['right_text'], $document);
+            $right[] = $this->headerText('right_text', $document, $editable);
         }
 
         return '<table width="100%"><tr><td width="50%">'.implode('<br>', $left).'</td><td width="50%" align="'.($this->isRtl($document) ? 'left' : 'right').'">'.implode('<br>', $right).'</td></tr></table>'.($config['show_rule'] ? '<hr>' : '');
@@ -306,7 +339,7 @@ class DocumentLayout
         $data = $marked->data ?? [];
         $wrapped = [];
         foreach ($data as $key => $value) {
-            if (preg_match('/\A(user|asset)\.\w+\z/', $key)) {
+            if ($value !== '' && $value !== null && preg_match('/\A(user\.\w+|asset\.\w+|document\.time)\z/', $key)) {
                 // Private-use characters: they are no letters, so they do not affect the text direction.
                 $token = "\u{E000}".count($wrapped)."\u{E001}";
                 $wrapped[$token] = '<bdi data-live="'.$key.'">'.e((string) $value).'</bdi>';
@@ -316,19 +349,32 @@ class DocumentLayout
         $marked->data = $data;
 
         return array_map(fn (string $html) => strtr($html, $wrapped), [
-            'header' => $this->header($marked),
+            'header' => $this->header($marked, editable: true),
             'body' => $this->body($marked, editable: true),
         ]);
     }
 
     /**
-     * Template fields without a source: filled in on the document page, or by hand on paper.
+     * Dotted lines in the header and template fields without a source: filled in on the document page, or by hand on paper.
      *
      * @return array<string, string> label by the key the value has in the document data
      */
     public function emptyFields(Document $document): array
     {
-        return collect($this->headerConfig($document)['fields'])->filter(fn (array $field) => empty($field['source']))
+        $config = $this->headerConfig($document);
+        $blanks = [];
+        foreach (['left_text', 'right_text'] as $side) {
+            $dotted = 0;
+            preg_match_all(self::BLANK, (string) $config[$side], $found, PREG_OFFSET_CAPTURE);
+            foreach ($found[0] as [$blank, $offset]) {
+                $key = array_search(trim($blank, '{} '), self::DEFAULTED, true) ?: 'blank_'.$side.'_'.$dotted++;
+                $before = preg_replace([self::BLANK, '/\{\{.*?\}\}/'], '', substr($config[$side], 0, $offset));
+                $label = trim(Str::afterLast($before, "\n"), " :\t\r");
+                $blanks['field.'.$key] = $label !== '' ? $label : trans('documents.custom.fields').' '.(count($blanks) + 1);
+            }
+        }
+
+        return $blanks + collect($config['fields'])->filter(fn (array $field) => empty($field['source']))
             ->mapWithKeys(fn (array $field) => ['field.'.$field['key'] => $field['label']])->all();
     }
 

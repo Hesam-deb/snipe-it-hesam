@@ -9,6 +9,7 @@ use App\Models\Asset;
 use App\Models\Document;
 use App\Models\DocumentItem;
 use App\Models\DocumentTemplateVersion;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -76,10 +77,14 @@ class DocumentService
                 'created_by' => $actor?->id,
             ]);
 
+            if (! array_key_exists('new_asset_ids', $checkout) && in_array($type, ['checkout', 'handover'], true) && Setting::getSettings()->checkout_document_assets === 'separate') {
+                $checkout['new_asset_ids'] = $assets->reject(fn (Asset $asset) => $this->signedFor($assignee, $asset))->modelKeys();
+            }
             foreach ($assets as $asset) {
                 $this->snapshotAsset($document, $asset, isset($checkout['new_asset_ids']) ? in_array($asset->id, $checkout['new_asset_ids']) : null);
             }
 
+            $document->data = [...$document->data, 'document.time' => $this->printTime($document)];
             $document->setRelation('items', $document->items()->get());
             $this->renderAndStore($document);
 
@@ -191,6 +196,32 @@ class DocumentService
         DocumentGenerated::dispatch($rest, $actor);
     }
 
+    /**
+     * The document this person signed for the asset since they last received it. Without one the asset counts as new.
+     */
+    public function signedFor(User $user, Asset $asset): ?Document
+    {
+        return Document::forUser($user->id)->forAsset($asset->id)
+            ->whereIn('type', ['checkout', 'handover'])
+            ->where('status', Document::STATUS_SIGNED)
+            ->when($asset->last_checkout, fn ($query, $received) => $query->where('signed_at', '>=', $received))
+            ->with('templateVersion')->orderByDesc('id')->get()
+            ->first(fn (Document $document) => in_array('employee', $document->signatureProgress()['required'], true));
+    }
+
+    /**
+     * The newest form this person has for the asset since they last received it, signed or not.
+     */
+    public function currentHandover(User $user, Asset $asset): ?Document
+    {
+        return Document::forUser($user->id)->forAsset($asset->id)
+            ->whereIn('type', ['checkout', 'handover'])
+            ->where('status', '!=', Document::STATUS_CANCELLED)
+            ->whereNull('replaced_by_id')
+            ->when($asset->last_checkout, fn ($query, $received) => $query->where('created_at', '>=', $received))
+            ->latest('id')->first();
+    }
+
     public function isEditable(Document $document): bool
     {
         return ! $document->isImmutable() && ! $document->signatures()->exists();
@@ -223,11 +254,12 @@ class DocumentService
 
             $swapped = [];
             foreach ($document->items()->whereIn('id', array_keys($input['swap'] ?? []))->get() as $item) {
-                $asset = Asset::with(['model.manufacturer', 'status', 'location'])->findOrFail($input['swap'][$item->id]);
+                $asset = Asset::with(['model.manufacturer', 'status', 'location', 'defaultLoc'])->findOrFail($input['swap'][$item->id]);
                 Gate::forUser($actor)->authorize('view', $asset);
                 $this->noteChange($changes, trans('general.asset'), $item->asset_tag, $asset->asset_tag);
                 $swapped[$item->item_id] = $asset->id;
-                $item->update($this->itemAttributes($asset, $item->snapshot['is_new'] ?? null) + ['condition' => null]);
+                $isNew = isset($item->snapshot['is_new']) ? ! $this->signedFor($document->assignedTo, $asset) : null;
+                $item->update($this->itemAttributes($asset, $isNew) + ['condition' => null]);
             }
             if ($document->items()->pluck('item_id')->duplicates()->isNotEmpty()) {
                 throw new RuntimeException(trans('documents.general.asset_twice'));
@@ -252,6 +284,38 @@ class DocumentService
             if ($changes) {
                 $this->audit->logEdited($document, $actor, $changes);
             }
+        });
+    }
+
+    public function printTime(Document $document): string
+    {
+        return app(DocumentLayout::class)->localizeNumbers(now()->format('H:i'), $document);
+    }
+
+    /**
+     * Put the time of this printing on the document, so the stored PDF matches the paper.
+     * shortcut: every new time leaves the previous PDF file behind, clean them up when storage matters.
+     */
+    public function stampPrintTime(Document $document, ?string $deliveredBy = null): Document
+    {
+        return DB::transaction(function () use ($document, $deliveredBy) {
+            $document = Document::whereKey($document->id)->lockForUpdate()->firstOrFail();
+            $version = $document->templateVersion;
+            $changes = ['document.time' => $this->printTime($document)];
+            // Another system hands over through one shared account: name the real person, once.
+            $account = auth()->user();
+            if ($deliveredBy && $document->created_by === $account?->id
+                && ($document->data['current_user.name'] ?? '') === trim($account->first_name.' '.$account->last_name)) {
+                $changes['current_user.name'] = $deliveredBy;
+            }
+            $template = json_encode($version->snapshot).$version->eula_body;
+            $changes = array_filter($changes, fn ($value, $field) => ($document->data[$field] ?? '') !== $value && str_contains($template, $field), ARRAY_FILTER_USE_BOTH);
+            if ($changes && $this->isEditable($document)) {
+                $document->data = [...$document->data, ...$changes];
+                $this->renderAndStore($document);
+            }
+
+            return $document;
         });
     }
 
@@ -387,6 +451,7 @@ class DocumentService
                 'manufacturer' => $asset->model?->manufacturer?->name,
                 'serial' => $asset->serial,
                 'location' => $asset->location?->name,
+                'default_location' => $asset->defaultLoc?->name,
                 'purchase_date' => (string) $asset->purchase_date,
                 'warranty_expiration' => ($asset->warranty_months && $asset->purchase_date) ? (string) $asset->warranty_expires : '',
                 'status' => $asset->status?->name,
@@ -413,6 +478,7 @@ class DocumentService
                 'manufacturer' => $asset->model?->manufacturer?->name,
                 'serial' => $asset->serial,
                 'location' => $asset->location?->name,
+                'default_location' => $asset->defaultLoc?->name,
                 'purchase_date' => (string) $asset->purchase_date,
                 'warranty_expiration' => ($asset->warranty_months && $asset->purchase_date) ? (string) $asset->warranty_expires : '',
                 'status' => $asset->status?->name,

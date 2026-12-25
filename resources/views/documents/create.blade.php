@@ -24,7 +24,7 @@
                             <x-input.user-select
                                 :label="trans('documents.general.assignee')"
                                 name="assigned_to_id"
-                                :selected="old('assigned_to_id')"
+                                :selected="old('assigned_to_id', $user?->id)"
                                 :required="true"
                                 :hideNewButton="true"
                             />
@@ -48,6 +48,7 @@
                                                 <th scope="col">{{ trans('general.name') }}</th>
                                                 <th scope="col">{{ trans('admin/hardware/form.model') }}</th>
                                                 <th scope="col">{{ trans('admin/hardware/form.serial') }}</th>
+                                                <th scope="col">{{ trans('documents.general.signature_state') }}</th>
                                             </tr>
                                         </thead>
                                         <tbody></tbody>
@@ -104,9 +105,8 @@
 @section('moar_scripts')
     <script nonce="{{ csrf_token() }}">
         $(function () {
-            const ticked = @js(old('pick_assets') ? array_map('intval', old('assigned_asset_ids', [])) : null);
+            const ticked = @js(old('pick_assets') ? array_map('intval', old('assigned_asset_ids', [])) : ($assetId ? [$assetId] : null));
             const $box = $('#assigned-assets');
-            const plain = function (html) { return new DOMParser().parseFromString(html || '', 'text/html').body.textContent; };
             const showAssigned = function () {
                 const user = $('[name="assigned_to_id"]').val();
                 const all = $('[name="asset_source"]:checked').val() === 'all';
@@ -115,16 +115,18 @@
                 if (!user || !all) {
                     return;
                 }
-                $.ajax({ url: @js(url('api/v1/users')) + '/' + user + '/assets', data: { limit: 100 }, headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') } }).done(function (data) {
+                $.getJSON(@js(url('documents/assigned-assets')) + '/' + user).done(function (assets) {
                     // Over the limit of one document the list is cut, so the server decides and explains.
-                    if (!data.rows || data.total > data.rows.length || user !== $('[name="assigned_to_id"]').val() || $('[name="asset_source"]:checked').val() !== 'all') {
+                    if (assets.length > 100 || user !== $('[name="assigned_to_id"]').val() || $('[name="asset_source"]:checked').val() !== 'all') {
                         return;
                     }
-                    const rows = data.rows.map(function (asset) {
-                        const $tick = $('<input>', { type: 'checkbox', name: 'assigned_asset_ids[]', value: asset.id, 'aria-label': plain(asset.asset_tag) }).prop('checked', !ticked || ticked.includes(asset.id));
-                        return $('<tr>').append($('<td>').append($tick), [asset.asset_tag, asset.name, asset.model?.name, asset.serial].map(function (value) {
-                            return $('<td>', { dir: 'auto' }).text(plain(value));
-                        }));
+                    const rows = assets.map(function (asset) {
+                        const $tick = $('<input>', { type: 'checkbox', name: 'assigned_asset_ids[]', value: asset.id, 'aria-label': asset.asset_tag }).prop('checked', !ticked || ticked.includes(asset.id));
+                        return $('<tr>').append($('<td>').append($tick), [asset.asset_tag, asset.name, asset.model, asset.serial].map(function (value) {
+                            return $('<td>', { dir: 'auto' }).text(value || '');
+                        }), $('<td>').append(asset.signed_on
+                            ? $('<span>', { class: 'text-muted' }).text(@js(trans('documents.general.signed_on')).replace(':number', asset.signed_on))
+                            : $('<span>', { class: 'label label-primary' }).text(@js(trans('documents.general.new_item')))));
                     });
                     if (rows.length) {
                         rows[0].find('td:first').prepend($('<input>', { type: 'hidden', name: 'pick_assets', value: 1 }));

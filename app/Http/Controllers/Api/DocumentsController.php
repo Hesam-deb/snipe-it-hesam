@@ -8,9 +8,12 @@ use App\Http\Transformers\DocumentsTransformer;
 use App\Models\Asset;
 use App\Models\Document;
 use App\Models\DocumentTemplate;
+use App\Services\Documents\DocumentPrintService;
 use App\Services\Documents\DocumentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class DocumentsController extends Controller
 {
@@ -95,7 +98,7 @@ class DocumentsController extends Controller
         }
 
         $assignee = \App\Models\User::findOrFail($validated['assigned_to_id']);
-        app(\App\Services\Documents\DocumentPrintService::class)->authorizeUser($assignee);
+        app(DocumentPrintService::class)->authorizeUser($assignee);
         $assets = Asset::whereIn('id', $validated['asset_ids'])->get();
         foreach ($assets as $asset) {
             $this->authorize('view', $asset);
@@ -117,6 +120,40 @@ class DocumentsController extends Controller
         return response()->json(
             Helper::formatStandardApiResponse('success', (new DocumentsTransformer)->transformDocument($document), trans('documents.general.created'))
         );
+    }
+
+    /**
+     * The PDF of the form for whoever holds the asset now, created when there is none yet. For handing over from another system.
+     */
+    public function handoverForm(Request $request, Asset $asset): BinaryFileResponse|JsonResponse
+    {
+        $this->authorize('view', $asset);
+        $this->authorize('create', Document::class);
+        $this->authorize('update', Document::class);
+        $validated = $request->validate(['delivered_by' => ['nullable', 'string', 'max:255']]);
+
+        $holder = $asset->checkedOutToUser() ? $asset->assignedTo : null;
+        if (! $holder) {
+            return response()->json(Helper::formatStandardApiResponse('error', null, trans('documents.general.asset_needs_person')));
+        }
+
+        $document = $this->documents->currentHandover($holder, $asset);
+        if (! $document) {
+            $version = $this->documents->latestVersionForType('checkout');
+            if (! $version) {
+                return response()->json(Helper::formatStandardApiResponse('error', null, trans('documents.general.no_published_version')));
+            }
+            $document = app(DocumentPrintService::class)->generate($version->id, $holder, $asset->newCollection([$asset]));
+        }
+        $this->authorize('download', $document);
+
+        $document = $this->documents->stampPrintTime($document, $validated['delivered_by'] ?? null);
+        if (! $document->pdf_path || ! Storage::exists($document->pdf_path)) {
+            return response()->json(Helper::formatStandardApiResponse('error', null, trans('documents.general.pdf_missing')));
+        }
+        $this->documents->logDownloaded($document, $request->user());
+
+        return response()->file(Storage::path($document->pdf_path), ['Content-Type' => 'application/pdf']);
     }
 
     /**
