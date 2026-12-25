@@ -9,6 +9,7 @@ use App\Http\Requests\UploadFileRequest;
 use App\Models\Actionlog;
 use App\Models\Asset;
 use App\Models\Company;
+use App\Models\CompanyableChildScope;
 use App\Models\Maintenance;
 use App\Models\MaintenanceType;
 use App\Services\Documents\DocumentFonts;
@@ -427,6 +428,22 @@ class MaintenancesController extends Controller
     {
         $this->authorize('update', $maintenance->asset);
 
+        return $this->labelView($request, $maintenance, $fonts);
+    }
+
+    /**
+     * The same label behind a signed link that expires, for people who come from another system without a login here.
+     */
+    public function sharedWorkshopLabel(Request $request, int $id, DocumentFonts $fonts): View
+    {
+        // Whoever asked for the link was allowed to see it; a visitor has no company to compare with.
+        $maintenance = Maintenance::withoutGlobalScope(CompanyableChildScope::class)->findOrFail($id);
+
+        return $this->labelView($request, $maintenance, $fonts);
+    }
+
+    private function labelView(Request $request, Maintenance $maintenance, DocumentFonts $fonts): View
+    {
         $design = WorkshopLabelDesign::current();
         $size = $request->string('size')->value();
         if ($size !== 'legacy' && ! array_key_exists($size, WorkshopLabelDesign::SIZES)) {

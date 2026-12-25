@@ -9,6 +9,7 @@ use App\Http\Controllers\MaintenancesController;
 use App\Models\Asset;
 use App\Models\Maintenance;
 use App\Models\Setting;
+use Illuminate\Routing\Middleware\ValidateSignature;
 use Illuminate\Support\Facades\Route;
 use Tabuna\Breadcrumbs\Trail;
 
@@ -273,3 +274,9 @@ Route::get('ht/{any?}',
     [AssetsController::class, 'getAssetByTag'])
     ->where('any', '.*')
     ->name('ht/assetTag');
+
+// No login: the signature in the link is the permission.
+Route::get('workshop-labels/{id}', [MaintenancesController::class, 'sharedWorkshopLabel'])
+    ->name('maintenances.workshop-label.shared')
+    ->whereNumber('id')
+    ->middleware(ValidateSignature::relative('size'));

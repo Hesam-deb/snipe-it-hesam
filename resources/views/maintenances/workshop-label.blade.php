@@ -55,7 +55,7 @@
         <button id="reset-label" type="button">{{ trans('documents.workshop.reset') }}</button>
         <span>{{ trans('documents.workshop.size') }}:</span>
         @foreach ([...array_keys(\App\Services\Documents\WorkshopLabelDesign::SIZES), 'legacy'] as $option)
-            <a href="{{ route('maintenances.workshop-label', ['maintenance' => $maintenance, 'size' => $option]) }}" @if ($option === $size) aria-current="page" @endif>{{ trans('documents.workshop.'.$option) }}</a>
+            <a href="?{{ \Illuminate\Support\Arr::query(['size' => $option] + request()->query()) }}" @if ($option === $size) aria-current="page" @endif>{{ trans('documents.workshop.'.$option) }}</a>
         @endforeach
         @can('update', \App\Models\DocumentTemplate::class)
             <a href="{{ route('documents.workshop-label.edit') }}">{{ trans('documents.workshop.design.edit') }}</a>

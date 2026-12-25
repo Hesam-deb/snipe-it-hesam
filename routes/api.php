@@ -827,6 +827,15 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
     /**
      * Asset maintenances API routes
      */
+    // What the maintenance form offers, for forms in other systems
+    Route::get('/maintenances/form-options',
+        [Api\MaintenancesController::class, 'formOptions']
+    )->name('api.maintenances.form-options');
+
+    Route::get('/maintenances/{maintenance}/workshop-label',
+        [Api\MaintenancesController::class, 'workshopLabel']
+    )->name('api.maintenances.workshop-label');
+
     Route::get('/maintenances/{maintenance}/history',
         [
             Api\MaintenancesController::class,

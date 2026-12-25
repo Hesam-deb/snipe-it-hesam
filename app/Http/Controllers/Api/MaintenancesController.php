@@ -13,11 +13,14 @@ use App\Models\Actionlog;
 use App\Models\Asset;
 use App\Models\Company;
 use App\Models\Maintenance;
+use App\Models\MaintenanceType;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 
 /**
  * This controller handles all actions related to Asset Maintenance for
@@ -208,6 +211,33 @@ class MaintenancesController extends Controller
 
         return (new MaintenancesTransformer)->transformMaintenances($maintenances, $total);
 
+    }
+
+    /**
+     * Maintenance types and the usual ways to send a device to a workshop.
+     */
+    public function formOptions(): JsonResponse
+    {
+        $this->authorize('update', Asset::class);
+
+        return response()->json(Helper::formatStandardApiResponse('success', [
+            'types' => MaintenanceType::orderBy('name')->get()->map(fn (MaintenanceType $type) => ['id' => (int) $type->id, 'name' => e($type->name)]),
+            'sent_via' => Str::of(Setting::getSettings()->maintenance_sent_via_options)->explode("\n")->map(fn (string $way) => e(trim($way)))->filter()->unique()->values(),
+        ], null));
+    }
+
+    /**
+     * A link to the printable workshop label that works for one hour without a login.
+     */
+    public function workshopLabel(Maintenance $maintenance): JsonResponse
+    {
+        $this->authorize('update', $maintenance->asset);
+
+        return response()->json(Helper::formatStandardApiResponse('success', [
+            'asset_id' => (int) $maintenance->asset_id,
+            // Relative to the address of this Snipe-IT, which the other system already knows.
+            'path' => ltrim(URL::temporarySignedRoute('maintenances.workshop-label.shared', now()->addHour(), ['id' => $maintenance->id], absolute: false), '/'),
+        ], null));
     }
 
     /**
