@@ -135,6 +135,8 @@ return [
         'preview' => 'Preview PDF',
         'sample_employee' => 'Sample employee',
         'sample_asset' => 'Sample asset',
+        'accept_by_signing' => 'This item is on document :number. Sign the document to accept the item. If you did not receive it, decline below.',
+        'read_and_sign' => 'Read and sign the document',
         'agree_terms' => 'I have read and agree to the terms of this document.',
         'heading' => 'Document heading',
         'show_logo' => 'Show company logo',

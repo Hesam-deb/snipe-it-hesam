@@ -21,6 +21,7 @@ use App\Models\User;
 use App\Notifications\AcceptanceItemAcceptedNotification;
 use App\Notifications\AcceptanceItemAcceptedToUserNotification;
 use App\Notifications\AcceptanceItemDeclinedNotification;
+use App\Services\Documents\DocumentAcceptance;
 use Exception;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -83,7 +84,9 @@ class AcceptanceController extends Controller
         $checkedOutAt = Helper::getFormattedDateObject($acceptance->created_at, 'datetime', false);
         $checkedOutBy = $this->resolveCheckoutActorName($acceptance);
 
-        return view('account/accept.create', compact('acceptance', 'isSignInPlaceAdminFlow', 'checkedOutAt', 'checkedOutBy'));
+        $document = $isSignInPlaceAdminFlow ? null : app(DocumentAcceptance::class)->openDocumentFor($acceptance);
+
+        return view('account/accept.create', compact('acceptance', 'isSignInPlaceAdminFlow', 'checkedOutAt', 'checkedOutBy', 'document'));
     }
 
     /**
@@ -147,6 +150,12 @@ class AcceptanceController extends Controller
 
         if (! $request->filled('asset_acceptance')) {
             return redirect()->back()->with('error', trans('admin/users/message.error.accept_or_decline'));
+        }
+
+        // Accepting happens by signing the handover document when there is one.
+        if ($request->input('asset_acceptance') === 'accepted' && ! $isSignInPlaceAdminFlow
+            && ($document = app(DocumentAcceptance::class)->openDocumentFor($acceptance))) {
+            return redirect()->route('documents.show', $document)->with('warning', trans('documents.general.accept_by_signing', ['number' => $document->number]));
         }
 
         $item = $acceptance->checkoutable_type::find($acceptance->checkoutable_id);

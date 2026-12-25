@@ -38,7 +38,7 @@
     </style>
 
 
-    @if ($acceptance->checkoutable instanceof \App\Models\Asset && $acceptance->assignedTo)
+    @if (! $document && $acceptance->checkoutable instanceof \App\Models\Asset && $acceptance->assignedTo)
         <x-documents.print-options :user="$acceptance->assignedTo" :asset-ids="[$acceptance->checkoutable_id]" :acceptance="$acceptance" />
     @endif
 
@@ -74,7 +74,12 @@
                             </p>
                         </div>
 
-                    @if ($acceptance->checkoutable->getEula())
+                        @if ($document)
+                            <div class="col-md-12" style="padding-bottom: 15px;">
+                                <p>{{ trans('documents.general.accept_by_signing', ['number' => $document->number]) }}</p>
+                                <a href="{{ route('documents.show', $document) }}" class="btn btn-success">{{ trans('documents.general.read_and_sign') }}</a>
+                            </div>
+                        @elseif ($acceptance->checkoutable->getEula())
                             <div class="col-md-12" style="padding-top: 5px; padding-bottom: 15px;">
                                 <div style="background-color: rgba(211,211,211,0.25); padding: 10px; border: var(--box-header-bottom-border-color) 1px solid;">
                                     {{-- getEula() already returns rendered + sanitized HTML
@@ -87,6 +92,7 @@
                             </div>
                         @endif
                         <div class="col-md-12">
+                            @unless ($document)
                             <label class="form-control">
                                 <input type="radio" name="asset_acceptance" id="accepted" value="accepted">
                                 @if ($acceptance->qty)
@@ -95,6 +101,7 @@
                                     {{trans('general.i_accept')}}
                                 @endif
                             </label>
+                            @endunless
                             <label class="form-control">
                                 <input type="radio" name="asset_acceptance" id="declined" value="declined">
                                 @if ($acceptance->qty)

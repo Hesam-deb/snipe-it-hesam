@@ -111,6 +111,7 @@ class DocumentService
 
             $latest = $document->signatures()->latest('signed_at')->first();
             $this->audit->logSignature($document, $latest, $actor);
+            app(DocumentAcceptance::class)->settle($document);
             DocumentSigned::dispatch($document->refresh(), $latest);
         } else {
             $this->transition($document, Document::STATUS_PARTIALLY_SIGNED);
