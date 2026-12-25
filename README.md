@@ -11,8 +11,20 @@
 - **Repair workshop labels:** record when and how a device was sent, and print a label with a design you can edit.
 - **Jira:** print both from Jira issues with [Snipe-IT for Jira Data Center](https://github.com/Hesam-deb/snipeit-jira-dc).
 
-The official Snipe-IT Docker image does not contain these features. Install from the code in this branch, and back up your database before
-switching an existing Snipe-IT to it.
+**Install with Docker**
+
+Download `docker-compose.yml` and `.env.docker` from the [latest release](../../releases/latest) into an empty folder, then:
+
+```sh
+mv .env.docker .env   # then change the two passwords and APP_URL in it
+docker compose run --rm --no-deps app php artisan key:generate --show   # put the answer in .env as APP_KEY
+docker compose up -d
+```
+
+Snipe-IT then opens on port 8000. Its image is `ghcr.io/hesam-deb/snipe-it-hesam`; the official `snipe/snipe-it` image does not have
+these features. Without Docker, follow Snipe-IT's own installation guide with the source code from the release.
+
+Already using Snipe-IT? Back up its database and uploaded files before switching to this version, and keep the same `APP_KEY`.
 
 -----
 
