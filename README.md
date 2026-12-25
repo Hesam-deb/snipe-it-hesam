@@ -13,16 +13,18 @@
 
 **Install with Docker**
 
-Download `docker-compose.yml` and `.env.docker` from the [latest release](../../releases/latest) into an empty folder, then:
+Download `docker-compose.yml` and `env.docker` from the [latest release](../../releases/latest) into an empty folder, then:
 
 ```sh
-mv .env.docker .env   # then change the two passwords and APP_URL in it
+mv env.docker .env   # then change the two passwords and APP_URL in it
 docker compose run --rm --no-deps app php artisan key:generate --show   # put the answer in .env as APP_KEY
 docker compose up -d
 ```
 
 Snipe-IT then opens on port 8000. Its image is `ghcr.io/hesam-deb/snipe-it-hesam`; the official `snipe/snipe-it` image does not have
 these features. Without Docker, follow Snipe-IT's own installation guide with the source code from the release.
+
+Before the first handover form, open **Document Templates**, write your agreement text and choose **Save and publish**.
 
 Already using Snipe-IT? Back up its database and uploaded files before switching to this version, and keep the same `APP_KEY`.
 
