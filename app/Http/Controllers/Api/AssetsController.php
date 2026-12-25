@@ -29,6 +29,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\View\Label;
 use Carbon\Carbon;
+use App\Services\Documents\CheckoutDocumentHook;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -1438,6 +1439,10 @@ class AssetsController extends Controller
         });
 
         if ($wasCheckedOut) {
+            if ($target instanceof User) {
+                app(CheckoutDocumentHook::class)->afterCheckoutSafe($asset->newCollection([$asset]), $target, auth()->user());
+            }
+
             return response()->json(Helper::formatStandardApiResponse('success', ['asset' => e($asset->asset_tag)], trans('admin/hardware/message.checkout.success')));
         }
 

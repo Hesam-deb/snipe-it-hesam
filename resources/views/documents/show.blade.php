@@ -44,6 +44,8 @@
             array_diff($progress['required'], $progress['obtained']),
             fn ($role) => $canSign($role, 'digital') || $canSign($role, 'printed')
         );
+        $pickAssets = in_array('employee', $openRoles, true) && ! $progress['obtained'] && $document->items->count() > 1;
+        $signInPlace = (int) session('sign_in_place_document_id') === (int) $document->id && in_array('employee', $openRoles, true);
     @endphp
 
     <div class="row">
@@ -51,7 +53,7 @@
             <div class="box box-default">
                 <div class="box-body">
                     <p>
-                        <x-document-status :status="$document->status" />
+                        <x-document-status :status="$document->status" :expired="(bool) $document->replaced_by_id" />
                         {{ trans('documents.types.'.$document->type) }} · {{ $version?->snapshotField('name') }} (v{{ $version?->version }})
                     </p>
                     <h3 style="margin: 8px 0;">
@@ -63,6 +65,9 @@
                     @if ($document->notes)
                         <p style="white-space: pre-wrap;"><strong>{{ trans('documents.general.notes') }}:</strong> {{ $document->notes }}</p>
                     @endif
+                    @if ($document->replacedBy)
+                        <p><strong>{{ trans('documents.general.replaced_by', ['number' => $document->replacedBy->number]) }}</strong> <a href="{{ route('documents.show', $document->replacedBy) }}">{{ trans('general.view') }}</a></p>
+                    @endif
                     @if ($document->cancel_reason)
                         <p class="text-danger"><strong>{{ trans('documents.general.cancel_reason') }}:</strong> {{ $document->cancel_reason }}</p>
                     @endif
@@ -72,9 +77,15 @@
             <div class="box box-default">
                 <div class="box-header with-border"><h3 class="box-title">{{ trans('documents.general.assets') }} ({{ $document->items->count() }})</h3></div>
                 <div class="box-body table-responsive">
+                    @if ($pickAssets)
+                        <p>{{ trans('documents.general.pick_assets_help') }}</p>
+                        <input type="hidden" name="pick_assets" value="1" form="sign-form">
+                        <x-form.error name="asset_ids" />
+                    @endif
                     <table class="table table-striped">
                         <thead>
                             <tr>
+                                @if ($pickAssets)<th scope="col">{{ trans('documents.general.sign') }}</th>@endif
                                 <th scope="col">{{ trans('general.asset_tag') }}</th>
                                 <th scope="col">{{ trans('general.name') }}</th>
                                 <th scope="col">{{ trans('admin/hardware/form.model') }}</th>
@@ -84,8 +95,11 @@
                         <tbody>
                             @foreach ($document->items as $item)
                                 <tr>
+                                    @if ($pickAssets)
+                                        <td><input type="checkbox" name="asset_ids[]" value="{{ $item->item_id }}" form="sign-form" checked aria-label="{{ trans('documents.general.sign') }} {{ $item->asset_tag }}"></td>
+                                    @endif
                                     <td><a href="{{ route('hardware.show', $item->item_id) }}">{{ $item->asset_tag }}</a></td>
-                                    <td>{{ $item->name }}</td>
+                                    <td>{{ $item->name }} @if ($item->snapshot['is_new'] ?? false)<span class="label label-primary">{{ trans('documents.general.new_item') }}</span>@endif</td>
                                     <td>{{ $item->model_name }}</td>
                                     <td>{{ $item->serial }}</td>
                                 </tr>
@@ -95,6 +109,26 @@
                     <p class="text-muted small">{{ trans('documents.general.inventory_help') }}</p>
                 </div>
             </div>
+
+            @php $emptyFields = $document->isImmutable() || $progress['obtained'] ? [] : $layout->emptyFields($document); @endphp
+            @if ($emptyFields && auth()->user()->can('update', $document))
+                <form method="POST" action="{{ route('documents.fields', $document) }}" class="box box-default">
+                    @csrf
+                    <div class="box-header with-border"><h3 class="box-title">{{ trans('documents.custom.fields') }}</h3></div>
+                    <div class="box-body">
+                        <p>{{ trans('documents.general.fields_help') }}</p>
+                        @foreach ($emptyFields as $key => $label)
+                            @php $field = substr($key, 6); @endphp
+                            <div class="form-group">
+                                <label for="{{ $field }}">{{ $label }}</label>
+                                <textarea id="{{ $field }}" name="fields[{{ $field }}]" class="form-control" dir="auto" rows="1" maxlength="1000">{{ old('fields.'.$field, $document->data[$key] ?? '') }}</textarea>
+                                <x-form.error :name="'fields.'.$field" />
+                            </div>
+                        @endforeach
+                        <button type="submit" class="btn btn-default">{{ trans('general.save') }}</button>
+                    </div>
+                </form>
+            @endif
 
             @if ($version?->eula_enabled)
                 <div class="box box-default">
@@ -134,6 +168,9 @@
                         </div>
                     @endforeach
 
+                    @if ($signInPlace)
+                        <p class="alert alert-info">{{ trans('documents.general.sign_in_place', ['name' => $document->assignedTo?->display_name]) }}</p>
+                    @endif
                     @if ($openRoles)
                         <form method="POST" action="{{ route('documents.sign', $document) }}" id="sign-form">
                             @csrf

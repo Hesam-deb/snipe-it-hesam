@@ -55,7 +55,7 @@ class DocumentAcceptance
     }
 
     /** Only a handover signed by the employee counts, and an item with a EULA needs a document with terms. */
-    private function covers(Document $document, Asset $asset): bool
+    public function covers(Document $document, Asset $asset): bool
     {
         return in_array($document->type, ['checkout', 'handover'], true)
             && in_array('employee', $document->signatureProgress()['required'], true)

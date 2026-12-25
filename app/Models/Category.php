@@ -43,6 +43,7 @@ class Category extends SnipeModel implements Importable
 
     protected $casts = [
         'alert_on_response' => 'boolean',
+        'require_document' => 'boolean',
         'created_by' => 'integer',
     ];
 
@@ -54,6 +55,7 @@ class Category extends SnipeModel implements Importable
         'name' => 'required|min:1|max:255|two_column_unique_undeleted:category_type',
         'require_acceptance' => 'boolean',
         'use_default_eula' => 'boolean',
+        'require_document' => 'boolean',
         'category_type' => 'required|in:asset,accessory,consumable,component,license',
         'tag_color' => 'nullable|css_color',
     ];
@@ -82,6 +84,7 @@ class Category extends SnipeModel implements Importable
         'name',
         'require_acceptance',
         'alert_on_response',
+        'require_document',
         'use_default_eula',
         'tag_color',
         'notes',

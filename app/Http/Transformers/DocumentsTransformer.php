@@ -41,6 +41,7 @@ class DocumentsTransformer
                 'signatures_required' => $progress['required'],
                 'signatures_obtained' => $progress['obtained'],
                 'signed_at' => ($document->signed_at) ? $document->signed_at->format('Y-m-d H:i:s') : null,
+                'replaced_by_id' => $document->replaced_by_id ? (int) $document->replaced_by_id : null,
                 'cancelled_at' => ($document->cancelled_at) ? $document->cancelled_at->format('Y-m-d H:i:s') : null,
                 'cancel_reason' => ($document->cancel_reason) ? e($document->cancel_reason) : null,
                 'sha256' => $document->pdf_sha256,

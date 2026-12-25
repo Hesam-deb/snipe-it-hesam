@@ -165,6 +165,30 @@
                                 />
 
                                 <x-form.row
+                                    name="checkout_document_assets"
+                                    :label="trans('documents.general.checkout_lists')"
+                                    :help_text="trans('documents.general.checkout_lists_help')"
+                                >
+                                    <x-slot:input>
+                                        <x-input.select
+                                            name="checkout_document_assets"
+                                            :options="collect(\App\Services\Documents\CheckoutDocumentHook::ASSET_MODES)->mapWithKeys(fn ($mode) => [$mode => trans('documents.general.checkout_lists_'.$mode)])->all()"
+                                            :selected="old('checkout_document_assets', $setting->checkout_document_assets)"
+                                            aria-label="checkout_document_assets"
+                                            style="width: 100%;"
+                                        />
+                                    </x-slot:input>
+                                </x-form.row>
+
+                                <x-form.row
+                                    name="maintenance_sent_via_options"
+                                    :label="trans('documents.workshop.sent_via_options')"
+                                    :help_text="trans('documents.workshop.sent_via_options_help')"
+                                    :item="$setting"
+                                    type="textarea"
+                                />
+
+                                <x-form.row
                                     name="document_prefix_checkout"
                                     :label="trans('admin/settings/general.document_prefixes')"
                                 >

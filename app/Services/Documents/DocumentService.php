@@ -10,6 +10,7 @@ use App\Models\Document;
 use App\Models\DocumentItem;
 use App\Models\DocumentTemplateVersion;
 use App\Models\User;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -65,7 +66,7 @@ class DocumentService
             ]);
 
             foreach ($assets as $asset) {
-                $this->snapshotAsset($document, $asset);
+                $this->snapshotAsset($document, $asset, isset($checkout['new_asset_ids']) ? in_array($asset->id, $checkout['new_asset_ids']) : null);
             }
 
             $document->setRelation('items', $document->items()->get());
@@ -112,6 +113,7 @@ class DocumentService
             $latest = $document->signatures()->latest('signed_at')->first();
             $this->audit->logSignature($document, $latest, $actor);
             app(DocumentAcceptance::class)->settle($document);
+            $this->expireCoveredDocuments($document);
             DocumentSigned::dispatch($document->refresh(), $latest);
         } else {
             $this->transition($document, Document::STATUS_PARTIALLY_SIGNED);
@@ -146,6 +148,108 @@ class DocumentService
         DocumentCancelled::dispatch($document, $actor);
 
         return $document;
+    }
+
+    /**
+     * Sign for some of the assets: the others move to their own document, which stays unsigned.
+     *
+     * @param  int[]  $assetIds
+     */
+    public function keepOnly(Document $document, array $assetIds, User $actor): void
+    {
+        $others = $document->items()->whereNotIn('item_id', $assetIds)->get();
+        if ($others->isEmpty()) {
+            return;
+        }
+        // Somebody already signed for the full list.
+        if ($others->count() === $document->items()->count() || $document->signatures()->exists()) {
+            throw new RuntimeException(trans('documents.general.pick_assets_invalid'));
+        }
+
+        $rest = $document->replicate(['pdf_path', 'pdf_sha256']);
+        $rest->number = $this->numbers->next($document->type);
+        $rest->status = Document::STATUS_PENDING_SIGNATURE;
+        $rest->save();
+        $others->each(fn (DocumentItem $item) => $item->update(['document_id' => $rest->id]));
+
+        foreach ([$document, $rest] as $changed) {
+            $changed->setRelation('items', $changed->items()->orderBy('id')->get());
+            $first = collect($changed->items->first()->snapshot)->except(['id', 'is_new'])->mapWithKeys(fn ($value, $field) => ['asset.'.$field => $value]);
+            $changed->data = [...$changed->data, ...$first, 'document.number' => $changed->number];
+            $this->renderAndStore($changed);
+        }
+
+        $this->audit->logGenerated($rest, $actor);
+        DocumentGenerated::dispatch($rest, $actor);
+    }
+
+    /**
+     * Fill in the empty form fields. Not after a signature: that person signed the text as it was.
+     *
+     * @param  array<string, ?string>  $values  by field key
+     */
+    public function fillFields(Document $document, array $values): void
+    {
+        DB::transaction(function () use ($document, $values) {
+            $document = Document::whereKey($document->id)->lockForUpdate()->firstOrFail();
+            if ($document->isImmutable() || $document->signatures()->exists()) {
+                throw new RuntimeException(trans('documents.general.fields_locked'));
+            }
+            $allowed = app(DocumentLayout::class)->emptyFields($document);
+            $document->data = [...$document->data, ...array_intersect_key(Arr::prependKeysWith($values, 'field.'), $allowed)];
+            $this->renderAndStore($document);
+        });
+    }
+
+    /** Unsigned checkout documents whose assets are all on this newer one would ask for the same signature twice. */
+    public function cancelCoveredDrafts(Document $document, User $actor): void
+    {
+        $assetIds = $document->items()->pluck('item_id');
+
+        Document::forUser($document->assigned_to_id)
+            ->where('type', $document->type)
+            ->where('id', '<', $document->id)
+            ->whereNotNull('checkout_log_id')
+            ->whereIn('status', Document::OPEN_STATUSES)
+            ->whereDoesntHave('signatures')
+            ->whereDoesntHave('items', fn ($items) => $items->whereNotIn('item_id', $assetIds))
+            ->with('templateVersion')->get()
+            ->filter(fn (Document $old) => $document->templateVersion->eula_enabled || ! $old->templateVersion->eula_enabled)
+            ->each(fn (Document $old) => $this->cancel($old, $actor, trans('documents.general.replaced_by', ['number' => $document->number])));
+    }
+
+    /**
+     * A signed handover expires once every asset the person still holds from it
+     * is on a newer signed one. The status and PDF stay: they are the legal record.
+     */
+    private function expireCoveredDocuments(Document $signed): void
+    {
+        $documents = Document::forUser($signed->assigned_to_id)
+            ->whereIn('type', ['checkout', 'handover'])
+            ->where('status', Document::STATUS_SIGNED)
+            ->whereNull('replaced_by_id')
+            ->with(['items', 'templateVersion'])->orderByDesc('id')->get()
+            ->filter(fn (Document $document) => in_array('employee', $document->signatureProgress()['required'], true));
+        // Without scopes: an asset hidden from the signer is still held.
+        $held = Asset::withoutGlobalScopes()->whereNull('deleted_at')
+            ->where('assigned_type', User::class)->where('assigned_to', $signed->assigned_to_id)
+            ->whereIn('id', $documents->flatMap->items->pluck('item_id'))->pluck('id');
+
+        $newest = $documents->first();
+        $covered = [];
+        $coveredWithTerms = [];
+        foreach ($documents as $document) {
+            $assetIds = $document->items->pluck('item_id')->intersect($held)->all();
+            $hasTerms = (bool) $document->templateVersion->eula_enabled;
+            if ($document->isNot($newest) && ! array_diff($assetIds, $hasTerms ? $coveredWithTerms : $covered)) {
+                // Query builder, because signed documents refuse model updates.
+                Document::whereKey($document->id)->update(['replaced_by_id' => $newest->id]);
+
+                continue;
+            }
+            $covered = [...$covered, ...$assetIds];
+            $coveredWithTerms = $hasTerms ? [...$coveredWithTerms, ...$assetIds] : $coveredWithTerms;
+        }
     }
 
     public function logDownloaded(Document $document, ?User $actor): void
@@ -191,7 +295,7 @@ class DocumentService
      * Freeze the asset into document_items — the document never changes when
      * the live asset record later changes (spec §11 snapshots).
      */
-    private function snapshotAsset(Document $document, Asset $asset): void
+    private function snapshotAsset(Document $document, Asset $asset, ?bool $isNew = null): void
     {
         DocumentItem::create([
             'document_id' => $document->id,
@@ -213,6 +317,7 @@ class DocumentService
                 'purchase_date' => (string) $asset->purchase_date,
                 'warranty_expiration' => ($asset->warranty_months && $asset->purchase_date) ? (string) $asset->warranty_expires : '',
                 'status' => $asset->assetstatus?->name,
+                'is_new' => $isNew,
             ],
         ]);
     }

@@ -26,7 +26,9 @@ class PrintDocumentsController extends Controller
         } else {
             $user = User::findOrFail($request->integer('source_id'));
             $printing->authorizeUser($user);
-            $assets = $user->assets()->limit(101)->get();
+            $assets = $user->assets()
+                ->when($request->has('asset_ids'), fn ($query) => $query->whereIn('id', $request->input('asset_ids')))
+                ->limit(101)->get();
         }
         $document = $printing->generate($request->integer('document_template_version_id'), $user, $assets, $checkout);
 

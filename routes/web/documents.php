@@ -45,6 +45,9 @@ Route::group(['middleware' => ['auth']], function () {
     Route::post('documents/{document}/sign', [DocumentsController::class, 'sign'])
         ->name('documents.sign');
 
+    Route::post('documents/{document}/fields', [DocumentsController::class, 'fields'])
+        ->name('documents.fields');
+
     Route::post('documents/{document}/pending', [DocumentsController::class, 'markPending'])
         ->name('documents.pending');
 

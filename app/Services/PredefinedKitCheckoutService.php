@@ -12,6 +12,8 @@ use App\Models\Consumable;
 use App\Models\LicenseSeat;
 use App\Models\PredefinedKit;
 use App\Models\User;
+use App\Services\Documents\CheckoutDocumentHook;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
@@ -67,6 +69,7 @@ class PredefinedKitCheckoutService
             $note = e($request->input('note'));
 
             $errors = $this->saveToDb($user, $admin, $checkout_at, $expected_checkin, $errors, $assets_to_add, $license_seats_to_add, $consumables_to_add, $accessories_to_add, $note);
+            app(CheckoutDocumentHook::class)->afterCheckoutSafe(new Collection($assets_to_add), $user, $admin);
 
             return ['errors' => $errors, 'assets' => $assets_to_add, 'accessories' => $accessories_to_add, 'consumables' => $consumables_to_add];
         } catch (ModelNotFoundException $e) {

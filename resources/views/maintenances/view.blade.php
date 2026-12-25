@@ -85,6 +85,14 @@
                                     {{ Helper::getFormattedDateObject($maintenance->start_date, 'datetime', false) }}
                                 </x-data-row>
 
+                                <x-data-row :label="trans('documents.workshop.sent_via')" copy_what="sent_via">
+                                    {{ $maintenance->sent_via }}
+                                </x-data-row>
+
+                                <x-data-row :label="trans('documents.workshop.sent_at')" copy_what="sent_at">
+                                    {{ Helper::getFormattedDateObject($maintenance->sent_at, 'datetime', false) }}
+                                </x-data-row>
+
                                 <x-data-row :label="trans('admin/maintenances/form.completion_date')" copy_what="expected_completion_date">
                                     @if ($maintenance->expected_completion_date)
                                         {{ Helper::getFormattedDateObject($maintenance->expected_completion_date, 'datetime', false) }}

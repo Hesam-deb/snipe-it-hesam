@@ -111,7 +111,7 @@ class DocumentsController extends Controller
     {
         $this->authorize('view', $document);
 
-        $document->load(['assignedTo', 'templateVersion.template', 'items', 'signatures']);
+        $document->load(['assignedTo', 'templateVersion.template', 'items', 'signatures', 'replacedBy']);
 
         $logs = \App\Models\Actionlog::where('item_type', Document::class)
             ->where('item_id', $document->id)
@@ -168,6 +168,8 @@ class DocumentsController extends Controller
         $validated = $request->validate([
             'role' => ['required', 'string', 'max:30'],
             'method' => ['required', 'in:digital,printed'],
+            'asset_ids' => ['required_with:pick_assets', 'array', 'min:1'],
+            'asset_ids.*' => ['integer'],
             'signature' => ['required_if:method,digital', 'nullable', 'string'],
             'agree_terms' => $document->templateVersion?->eula_enabled && $request->input('method') === 'digital'
                 ? ['accepted'] : ['nullable', 'boolean'],
@@ -196,6 +198,20 @@ class DocumentsController extends Controller
 
         return redirect()->route('documents.show', $document)
             ->with('success', trans('documents.general.signature_captured'));
+    }
+
+    public function fields(Request $request, Document $document): RedirectResponse
+    {
+        $this->authorize('update', $document);
+        $validated = $request->validate(['fields' => ['required', 'array'], 'fields.*' => ['nullable', 'string', 'max:1000']]);
+
+        try {
+            $this->documents->fillFields($document, $validated['fields']);
+        } catch (\RuntimeException $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('documents.show', $document)->with('success', trans('documents.general.fields_saved'));
     }
 
     public function markPending(Request $request, Document $document): RedirectResponse

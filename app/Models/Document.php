@@ -80,6 +80,12 @@ class Document extends Model
         return $this->belongsTo(User::class, 'assigned_to_id');
     }
 
+    /** The newer signed document that made this one expire. */
+    public function replacedBy(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'replaced_by_id');
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(DocumentItem::class);

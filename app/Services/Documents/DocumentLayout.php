@@ -8,6 +8,7 @@ use App\Models\Setting;
 use App\Support\Jalali\Jalali;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class DocumentLayout
 {
@@ -18,10 +19,11 @@ class DocumentLayout
         'show_notes' => true, 'show_provenance' => true, 'show_revision' => true,
         'left_text' => '', 'right_text' => '', 'title' => '',
         'date_calendar' => 'both', 'date_format' => 'Y-m-d',
-        'font_family' => 'dejavusans', 'font_size' => 9, 'header_size' => 9,
+        'font_family' => 'dejavusans', 'font_size' => 9, 'header_size' => 9, 'logo_height' => 56,
         'heading_size' => 14, 'line_height' => 1.25,
         'margin_top' => 34, 'margin_bottom' => 20, 'margin_left' => 15, 'margin_right' => 15,
         'terms_position' => 'after_assets', 'alignment' => 'start',
+        'color' => '#000000', 'fields' => [], 'fields_position' => 'top',
     ];
 
     public const FOOTER_DEFAULTS = ['text' => '', 'show_footer' => true, 'show_pages' => true, 'font_size' => 7, 'alignment' => 'left'];
@@ -44,11 +46,21 @@ class DocumentLayout
         foreach (['font_size', 'header_size', 'heading_size'] as $key) {
             $rules['header_config.'.$key] = ['sometimes', 'numeric', 'between:6,30'];
         }
+        $rules['header_config.logo_height'] = ['sometimes', 'integer', 'between:15,150'];
         foreach (['top', 'bottom', 'left', 'right'] as $side) {
             $rules['header_config.margin_'.$side] = ['sometimes', 'numeric', 'between:10,60'];
         }
         $rules['header_config.date_calendar'] = ['sometimes', 'in:gregorian,jalali,both'];
         $rules['header_config.date_format'] = ['sometimes', 'in:Y-m-d,Y/m/d,d/m/Y,m/d/Y,d.m.Y'];
+        $rules['header_config.color'] = ['sometimes', 'regex:/\A#[0-9a-f]{6}\z/i'];
+        $rules['header_config.fields_position'] = ['sometimes', 'in:top,bottom'];
+        $rules['header_config.fields'] = ['sometimes', 'array', 'max:'.WorkshopLabelDesign::MAX_FIELDS];
+        $rules['header_config.fields.*.key'] = ['required', 'string', 'distinct', 'regex:'.WorkshopLabelDesign::CUSTOM_KEY];
+        $rules['header_config.fields.*.label'] = ['required', 'string', 'max:60'];
+        $rules['header_config.fields.*.source'] = ['nullable', Rule::in(array_keys(PlaceholderRegistry::fieldSources()))];
+        $rules['header_config.fields.*.width'] = ['required', Rule::in(array_keys(WorkshopLabelDesign::WIDTHS))];
+        $rules['header_config.fields.*.large'] = ['required', 'boolean'];
+        $rules['header_config.fields.*.tall'] = ['required', 'boolean'];
         $rules['header_config.font_family'] = ['sometimes', 'in:'.implode(',', array_keys(DocumentFonts::FAMILIES))];
         $rules['header_config.line_height'] = ['sometimes', 'numeric', 'between:1,2'];
         $rules['header_config.terms_position'] = ['sometimes', 'in:before_assets,after_assets'];
@@ -150,6 +162,7 @@ class DocumentLayout
             'model' => (string) $item->model_name, 'manufacturer' => (string) $item->manufacturer_name,
             'serial' => (string) $item->serial, 'status' => (string) $item->status_name,
             'condition' => (string) $item->condition,
+            'group' => isset($item->snapshot['is_new']) ? ($item->snapshot['is_new'] ? 'new' : 'held') : '',
         ])->all();
     }
 
@@ -174,7 +187,9 @@ class DocumentLayout
         $settings = Setting::getSettings();
         $left = [];
         if ($config['show_logo'] && $settings->logo && Storage::disk('public')->exists($settings->logo)) {
-            $left[] = $this->image(Storage::disk('public')->get($settings->logo), $pdf, 28);
+            // The PDF header starts 10 mm down and must end above the top margin, or it covers the text.
+            $room = ($config['margin_top'] - 11 - ($config['show_company'] || $config['left_text'] ? 6 : 0)) * 72 / 25.4;
+            $left[] = $this->image(Storage::disk('public')->get($settings->logo), $pdf, (int) max(15, min($config['logo_height'], $room)));
         }
         if ($config['show_company']) {
             $left[] = e(($document->data['company.name'] ?? '') ?: $settings->site_name);
@@ -205,17 +220,20 @@ class DocumentLayout
         $locale = $this->locale($document);
         $html = '';
         if ($config['show_title']) {
-            $html .= '<h1 style="font-size:'.(float) $config['heading_size'].'pt;">'.$this->text($config['title'] ?: $snapshot['name'], $document).'</h1>';
+            $html .= '<h1 style="color:'.$config['color'].';font-size:'.(float) $config['heading_size'].'pt;">'.$this->text($config['title'] ?: $snapshot['name'], $document).'</h1>';
         }
         if ($config['show_assignee']) {
             $html .= '<table width="100%" cellpadding="4"><tr><td><b>'.e(trans('documents.general.assignee', [], $locale)).':</b> '.e($context['user.name'] ?? '').'</td><td><b>'.e(trans('admin/users/table.employee_num', [], $locale)).':</b> '.e($context['user.employee_id'] ?? '').'</td></tr><tr><td>'.e($context['user.department'] ?? '').'</td><td>'.e($context['user.email'] ?? '').'</td></tr></table>';
+        }
+        if ($config['fields_position'] === 'top') {
+            $html .= $this->fields($document, $config, $context);
         }
         if (! empty($snapshot['body'])) {
             $html .= '<div>'.app(PlaceholderRenderer::class)->render(app(TemplateService::class)->sanitizeHtml($snapshot['body']), array_map(fn ($v) => e((string) $v), $context), array_map(fn ($row) => array_map(fn ($v) => e($v), $row), $this->assets($document))).'</div>';
         }
         $terms = '';
         if ($version->eula_enabled && $version->eula_body) {
-            $terms = '<h2 style="font-size:'.(float) $config['heading_size'].'pt;">'.$this->text($version->eula_title, $document).'</h2>'.$this->terms($document);
+            $terms = '<h2 style="color:'.$config['color'].';font-size:'.(float) $config['heading_size'].'pt;">'.$this->text($version->eula_title, $document).'</h2>'.$this->terms($document);
             if ($config['show_revision'] && $version->eula_version) {
                 $terms .= '<p><i>'.e(trans('documents.general.eula_version', [], $locale)).': '.e($version->eula_version).'</i></p>';
             }
@@ -237,7 +255,12 @@ class DocumentLayout
                 $html .= '<th width="'.$width($column).'%"><b>'.e(trans('documents.columns.'.$column, [], $locale)).'</b></th>';
             }
             $html .= '</tr></thead><tbody>';
+            $group = '';
             foreach ($this->assets($document) as $row) {
+                if ($row['group'] !== $group) {
+                    $group = $row['group'];
+                    $html .= '<tr><td colspan="'.count($columns).'" width="100%"><b>'.e(trans('documents.general.group_'.$group, [], $locale)).'</b></td></tr>';
+                }
                 $html .= '<tr>';
                 foreach ($columns as $column) {
                     $html .= '<td width="'.$width($column).'%"><bdi>'.e($row[$column] ?? '').'</bdi></td>';
@@ -252,12 +275,45 @@ class DocumentLayout
         if ($config['show_notes'] && $document->notes) {
             $html .= '<h3>'.e(trans('documents.general.notes', [], $locale)).'</h3><p>'.nl2br(e($document->notes)).'</p>';
         }
+        if ($config['fields_position'] === 'bottom') {
+            $html .= $this->fields($document, $config, $context);
+        }
         $html .= $this->signatures($document, $pdf);
         if ($config['show_provenance']) {
             $html .= '<p style="font-size:7pt;">'.e(trans('documents.general.template', [], $locale)).': '.e($snapshot['name'] ?? '').' — '.$this->localizeNumbers('v'.(int) $version->version, $document).' | '.e($context['document.date_formatted'] ?? '').'</p>';
         }
 
         return $html;
+    }
+
+    /**
+     * Template fields without a source: filled in on the document page, or by hand on paper.
+     *
+     * @return array<string, string> label by the key the value has in the document data
+     */
+    public function emptyFields(Document $document): array
+    {
+        return collect($this->headerConfig($document)['fields'])->filter(fn (array $field) => empty($field['source']))
+            ->mapWithKeys(fn (array $field) => ['field.'.$field['key'] => $field['label']])->all();
+    }
+
+    private function fields(Document $document, array $config, array $context): string
+    {
+        $html = '';
+        $border = 'border:0.5px solid '.$config['color'].';';
+        $design = ['fields' => array_map(fn (array $field) => $field + ['visible' => true], $config['fields'])];
+        foreach (WorkshopLabelDesign::rows($design, '') as $row) {
+            $html .= '<table width="100%" cellpadding="4" nobr="true"><tr>';
+            foreach ($row['cells'] as $cell) {
+                $size = (float) $config['font_size'] * ($cell['large'] ? 1.5 : 1);
+                $html .= '<td width="'.$cell['percent'].'%" style="'.$border.'"><span style="font-size:'.round($config['font_size'] * 0.85, 2).'pt;">'.e($cell['label']).'</span><br>'
+                    .'<span style="font-size:'.$size.'pt;'.($cell['large'] ? 'font-weight:bold;' : '').'">'.nl2br(e($context[($cell['source'] ?? '') ?: 'field.'.$cell['key']] ?? '')).'&nbsp;</span>'
+                    .($cell['tall'] ? '<br><br><br>' : '').'</td>';
+            }
+            $html .= '</tr></table>';
+        }
+
+        return $html === '' ? '' : $html.'<br>';
     }
 
     public function signatures(Document $document, bool $pdf = false): string
@@ -305,6 +361,6 @@ class DocumentLayout
             return '';
         }
 
-        return '<img alt="" src="'.($pdf ? '@' : 'data:'.$mime.';base64,').base64_encode($bytes).'" height="'.$height.'">';
+        return '<img alt="" src="'.($pdf ? '@' : 'data:'.$mime.';base64,').base64_encode($bytes).'" '.($pdf ? 'height="'.$height.'"' : 'style="height:'.$height.'pt"').'>';
     }
 }

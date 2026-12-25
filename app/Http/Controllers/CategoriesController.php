@@ -73,6 +73,9 @@ class CategoriesController extends Controller
         $category->use_default_eula = $request->input('use_default_eula', '0');
         $category->require_acceptance = $request->input('require_acceptance', '0');
         $category->alert_on_response = $request->input('alert_on_response', '0');
+        if ($category->category_type === 'asset') {
+            $category->require_document = $request->input('require_document', '0');
+        }
         $category->checkin_email = $request->input('checkin_email', '0');
         $category->tag_color = $request->input('tag_color');
         $category->notes = $request->input('notes');
@@ -128,6 +131,9 @@ class CategoriesController extends Controller
         $category->use_default_eula = $request->input('use_default_eula', '0');
         $category->require_acceptance = $request->input('require_acceptance', '0');
         $category->alert_on_response = $request->input('alert_on_response', '0');
+        if ($category->category_type === 'asset') {
+            $category->require_document = $request->input('require_document', '0');
+        }
         $category->checkin_email = $request->input('checkin_email', '0');
         $category->tag_color = $request->input('tag_color');
         $category->notes = $request->input('notes');

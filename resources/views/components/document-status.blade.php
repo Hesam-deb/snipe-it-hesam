@@ -1,7 +1,7 @@
-@props(['status'])
-<span {{ $attributes->class(['label', match ($status) {
+@props(['status', 'expired' => false])
+<span {{ $attributes->class(['label', match ($expired ? 'expired' : $status) {
     'signed' => 'label-success',
     'cancelled' => 'label-danger',
-    'draft' => 'label-default',
+    'draft', 'expired' => 'label-default',
     default => 'label-warning',
-}]) }}>{{ trans('documents.statuses.'.$status) }}</span>
+}]) }}>{{ trans('documents.statuses.'.($expired ? 'expired' : $status)) }}</span>

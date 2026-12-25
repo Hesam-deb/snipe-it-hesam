@@ -68,7 +68,7 @@
                                             <span class="text-muted">+{{ $document->items->count() - 1 }}</span>
                                         @endif
                                     </td>
-                                    <td><x-document-status :status="$document->status" /></td>
+                                    <td><x-document-status :status="$document->status" :expired="(bool) $document->replaced_by_id" /></td>
                                     <td><bdi dir="ltr">{{ $signed }} / {{ count($roles) }}</bdi></td>
                                     <td>{{ Helper::getFormattedDateObject($document->created_at, 'date', false) }}</td>
                                     <td class="text-right">

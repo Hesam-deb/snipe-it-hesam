@@ -24,6 +24,7 @@ use App\Models\Statuslabel;
 use App\Models\User;
 use App\View\Label;
 use Carbon\Carbon;
+use App\Services\Documents\CheckoutDocumentHook;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -785,6 +786,8 @@ class BulkAssetsController extends Controller
                 }
             });
 
+            $document = $target instanceof User ? app(CheckoutDocumentHook::class)->afterCheckoutSafe($assets, $target, $admin) : null;
+
             if (! $errors) {
                 CheckoutablesCheckedOutInBulk::dispatch(
                     $assets,
@@ -805,7 +808,8 @@ class BulkAssetsController extends Controller
                     ? route('hardware.bulkcheckout.show')
                     : route('hardware.index');
 
-                return redirect()->to($redirect)->with('success', trans_choice('admin/hardware/message.multi-checkout.success', $asset_ids));
+                return redirect()->to($redirect)->with('success', trans_choice('admin/hardware/message.multi-checkout.success', $asset_ids)
+                    .($document ? ' '.trans('documents.general.checkout_document_generated', ['number' => $document->number]) : ''));
             }
 
             // Redirect to the asset management page with error

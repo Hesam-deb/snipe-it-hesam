@@ -23,6 +23,7 @@ use App\Models\User;
 use App\Notifications\MailTest;
 use App\Rules\CssColor;
 use App\Traits\LocksLongRunningOperation;
+use App\Services\Documents\CheckoutDocumentHook;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -157,11 +158,13 @@ class SettingsController extends Controller
         $setting->dash_chart_type = $request->input('dash_chart_type');
         $setting->profile_edit = $request->input('profile_edit', 0);
         $setting->require_checkinout_notes = $request->input('require_checkinout_notes', 0);
+        $setting->maintenance_sent_via_options = $request->input('maintenance_sent_via_options');
         $setting->require_adjust_quantity_notes = $request->input('require_adjust_quantity_notes', 0);
         $setting->manager_view_enabled = $request->input('manager_view_enabled', 0);
 
         // Documents (Phase 1 document engine)
         $setting->require_checkout_document = $request->input('require_checkout_document', 0);
+        $setting->checkout_document_assets = in_array($request->input('checkout_document_assets'), CheckoutDocumentHook::ASSET_MODES, true) ? $request->input('checkout_document_assets') : 'new';
         $setting->document_prefix_checkout = $request->input('document_prefix_checkout') ?: 'CO-';
         $setting->document_prefix_handover = $request->input('document_prefix_handover') ?: 'HO-';
         $setting->document_prefix_return = $request->input('document_prefix_return') ?: 'RT-';

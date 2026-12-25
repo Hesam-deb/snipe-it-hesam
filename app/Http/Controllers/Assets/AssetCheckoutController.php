@@ -15,6 +15,8 @@ use App\Models\CheckoutRequest;
 use App\Models\LicenseSeat;
 use App\Models\Location;
 use App\Models\User;
+use App\Services\Documents\CheckoutDocumentHook;
+use App\Services\Documents\DocumentAcceptance;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
@@ -244,24 +246,16 @@ class AssetCheckoutController extends Controller
                 // Phase 1 documents: generate a checkout document for user
                 // targets. The checkout is already committed — a document
                 // failure is surfaced, never fatal (spec §4).
+                $success = trans('admin/hardware/message.checkout.success');
+                $checkoutDocument = null;
                 if ($target instanceof User) {
-                    $checkoutLogId = \App\Models\Actionlog::where('item_type', Asset::class)
-                        ->where('item_id', $asset->id)
-                        ->where('target_id', $target->id)
-                        ->where('action_type', 'checkout')
-                        ->latest('id')
-                        ->value('id');
-
                     try {
-                        $checkoutDocument = app(\App\Services\Documents\CheckoutDocumentHook::class)
-                            ->afterCheckout($asset, $target, $admin, $checkoutLogId);
-
+                        $checkoutDocument = app(CheckoutDocumentHook::class)->afterCheckout($asset->newCollection([$asset]), $target, $admin);
                         if ($checkoutDocument) {
-                            session()->flash('success', trans('admin/hardware/message.checkout.success')
-                                .' '.trans('documents.general.checkout_document_generated', ['number' => $checkoutDocument->number]));
+                            $success .= ' '.trans('documents.general.checkout_document_generated', ['number' => $checkoutDocument->number]);
                         }
                     } catch (\RuntimeException $e) {
-                        session()->flash('warning', trans('admin/hardware/message.checkout.success').' '.$e->getMessage());
+                        session()->flash('warning', $success.' '.$e->getMessage());
                     }
                 }
 
@@ -269,6 +263,13 @@ class AssetCheckoutController extends Controller
                 // acceptance/signature page so the user can sign in person. The signature is
                 // attributed to the target user, not the admin.
                 if ($request->boolean('sign_in_place') && $target instanceof User) {
+                    // The document is the acceptance when it covers the asset, so sign that.
+                    if ($checkoutDocument && app(DocumentAcceptance::class)->covers($checkoutDocument, $asset)) {
+                        session(['sign_in_place_document_id' => $checkoutDocument->id]);
+
+                        return redirect()->route('documents.show', $checkoutDocument)->with('success', $success);
+                    }
+
                     $acceptance = CheckoutAcceptance::where('checkoutable_type', Asset::class)
                         ->where('checkoutable_id', $asset->id)
                         ->where('assigned_to_id', $target->id)
@@ -292,7 +293,7 @@ class AssetCheckoutController extends Controller
                 }
 
                 return Helper::getRedirectOption($request, $asset->id, 'Assets')
-                    ->with('success', trans('admin/hardware/message.checkout.success'));
+                    ->with('success', $success);
             }
 
             // Redirect back to the checkout form with the specific

@@ -72,6 +72,8 @@ class MaintenancesTransformer
             'cost' => Helper::formatCurrencyOutput($assetmaintenance->cost),
             'asset_maintenance_type' => e($assetmaintenance->asset_maintenance_type),
             'start_date' => Helper::getFormattedDateObject($assetmaintenance->start_date, 'date'),
+            'sent_via' => ($assetmaintenance->sent_via) ? e($assetmaintenance->sent_via) : null,
+            'sent_at' => Helper::getFormattedDateObject($assetmaintenance->sent_at, 'date'),
             'asset_maintenance_time' => (int) $assetmaintenance->asset_maintenance_time,
             'expected_completion_date' => Helper::getFormattedDateObject($assetmaintenance->expected_completion_date, 'date'),
             // Legacy alias for `expected_completion_date` (the column was
@@ -198,6 +200,8 @@ class MaintenancesTransformer
                 : null,
             'asset_maintenance_type' => e($assetmaintenance->asset_maintenance_type),
             'start_date' => Helper::getFormattedDateObject($assetmaintenance->start_date, 'date'),
+            'sent_via' => ($assetmaintenance->sent_via) ? e($assetmaintenance->sent_via) : null,
+            'sent_at' => Helper::getFormattedDateObject($assetmaintenance->sent_at, 'date'),
             'asset_maintenance_time' => $assetmaintenance->asset_maintenance_time,
             'expected_completion_date' => Helper::getFormattedDateObject($assetmaintenance->expected_completion_date, 'date'),
             // Legacy alias for `expected_completion_date`; see the

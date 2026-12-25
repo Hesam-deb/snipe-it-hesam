@@ -75,6 +75,9 @@ class SignatureService
             if (! in_array($role, $document->signatureProgress()['required'], true)) {
                 throw new RuntimeException(trans('documents.general.unknown_role'));
             }
+            if ($role === 'employee' && $opts['request']->boolean('pick_assets')) {
+                app(DocumentService::class)->keepOnly($document, array_map('intval', $opts['request']->input('asset_ids', [])), $signer);
+            }
             $signature = DocumentSignature::firstOrNew([
                 'document_id' => $document->id,
                 'role' => $role,
@@ -85,8 +88,8 @@ class SignatureService
             }
 
             $signature->fill([
-                'signer_user_id' => $role === 'employee' && $opts['method'] === DocumentSignature::METHOD_PRINTED ? $document->assigned_to_id : $signer->id,
-                'signer_name' => $role === 'employee' && $opts['method'] === DocumentSignature::METHOD_PRINTED
+                'signer_user_id' => $role === 'employee' ? $document->assigned_to_id : $signer->id,
+                'signer_name' => $role === 'employee' && (int) $signer->id !== (int) $document->assigned_to_id
                     ? ($document->data['user.name'] ?? trim($signer->first_name.' '.$signer->last_name))
                     : trim($signer->first_name.' '.$signer->last_name),
                 'metadata' => ['recorded_by' => $signer->id, 'eula_version' => $document->templateVersion->eula_version, 'terms_accepted' => $opts['request']->boolean('agree_terms')],

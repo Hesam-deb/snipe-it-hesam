@@ -84,6 +84,12 @@ class PlaceholderRegistry
         return self::PLACEHOLDERS;
     }
 
+    /** What a form field can show: everything but the logo and the loop-only keys. */
+    public static function fieldSources(): array
+    {
+        return array_filter(self::PLACEHOLDERS, fn (string $key) => $key !== 'company.logo' && ! str_starts_with($key, '@loop.'), ARRAY_FILTER_USE_KEY);
+    }
+
     public static function isKnown(string $key): bool
     {
         return array_key_exists($key, self::PLACEHOLDERS);

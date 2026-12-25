@@ -93,6 +93,44 @@
 
 
                 <x-form.row
+                    :label="trans('documents.workshop.sent_via')"
+                    name="sent_via"
+                    :help_text="trans('documents.workshop.sent_via_help')"
+                    input_div_class="col-md-6"
+                >
+                    <x-slot:input>
+                        @php
+                            $sentVia = old('sent_via', $item->sent_via);
+                            // The saved value stays selectable after it is removed from the settings.
+                            $sentViaOptions = array_unique(array_filter([...array_map('trim', explode("\n", (string) $snipeSettings->maintenance_sent_via_options)), $sentVia]));
+                        @endphp
+                        <x-input.select
+                            name="sent_via"
+                            id="sent_via"
+                            :options="array_combine($sentViaOptions, $sentViaOptions)"
+                            :selected="$sentVia"
+                            :includeEmpty="true"
+                            data-tags="true"
+                            data-allow-clear="true"
+                            data-maximum-input-length="100"
+                            data-placeholder="{{ trans('documents.workshop.sent_via') }}"
+                            aria-label="{{ trans('documents.workshop.sent_via') }}"
+                            style="width: 100%;"
+                        />
+                    </x-slot:input>
+                </x-form.row>
+
+                <x-form.row
+                    :label="trans('documents.workshop.sent_at')"
+                    name="sent_at"
+                    type="datetimepicker"
+                    :item="$item"
+                    input_div_class="col-md-4"
+                    :help_text="trans('documents.workshop.sent_at_help')"
+                    :default_now="false"
+                />
+
+                <x-form.row
                     :label="trans('admin/maintenances/form.completion_date')"
                     name="expected_completion_date"
                     type="datetimepicker"

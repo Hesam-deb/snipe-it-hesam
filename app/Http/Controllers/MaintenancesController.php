@@ -113,6 +113,8 @@ class MaintenancesController extends Controller
             $maintenance->maintenance_type_id = $request->input('maintenance_type_id');
             $maintenance->name = $request->input('name');
             $maintenance->start_date = $request->input('start_date');
+            $maintenance->sent_via = $request->input('sent_via');
+            $maintenance->sent_at = $request->input('sent_at');
             $maintenance->expected_completion_date = $request->input('expected_completion_date', $request->input('completion_date'));
             // Honor an explicit clear: an empty submission means "no
             // responsible party," not "default to the creator." The
@@ -212,6 +214,8 @@ class MaintenancesController extends Controller
         $maintenance->maintenance_type_id = $request->input('maintenance_type_id');
         $maintenance->name = $request->input('name');
         $maintenance->start_date = $request->input('start_date');
+        $maintenance->sent_via = $request->input('sent_via');
+        $maintenance->sent_at = $request->input('sent_at');
         $maintenance->expected_completion_date = $request->input('expected_completion_date', $request->input('completion_date'));
         $maintenance->responsible_party_id = $request->input('responsible_party_id');
         $maintenance->url = $request->input('url');

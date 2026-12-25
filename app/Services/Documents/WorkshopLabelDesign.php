@@ -160,7 +160,7 @@ class WorkshopLabelDesign
             'serial' => $asset?->serial,
             'belongs_to' => $maintenance->checkedOutTo?->display_name,
             'sent_to' => $maintenance->supplier?->name,
-            'sent_at' => self::date($maintenance->start_date, $language, $dateType),
+            'sent_at' => self::date($maintenance->sent_at, $language, $dateType),
             'expected_return' => self::date($maintenance->expected_completion_date, $language, $dateType),
             'sender' => $sender?->display_name,
             'contact_phone' => $sender?->phone ?: $sender?->mobile,

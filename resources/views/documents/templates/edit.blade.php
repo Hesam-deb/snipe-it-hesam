@@ -12,6 +12,7 @@
         .document-template-form .document-checkbox input[type="checkbox"] { position: static; margin: 0; flex: none; }
         .document-template-form summary { display: list-item; cursor: pointer; }
         .document-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); column-gap: 16px; align-items: start; }
+        #form-fields input[type="text"], #form-fields select { min-width: 130px; }
         .document-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
         .document-toolbar label { margin: 0; }
         .document-toolbar select.form-control { width: auto; max-width: 240px; }
@@ -167,6 +168,10 @@
                                 <x-document-setting :item="$item" section="header_config" field="show_rule" type="checkbox" :default="true" />
                             </div>
                             <div class="document-grid">
+                                <x-document-setting :item="$item" section="header_config" field="logo_height" type="number" :default="56" min="15" max="150" />
+                            </div>
+                            <p class="help-block">{{ trans('documents.custom.logo_help') }}</p>
+                            <div class="document-grid">
                                 <x-document-setting :item="$item" section="header_config" field="left_text" type="textarea"  />
                                 <x-document-setting :item="$item" section="header_config" field="right_text" type="textarea"  />
                             </div>
@@ -194,6 +199,37 @@
                             </div>
                             <div class="document-grid">
                                 <x-document-setting :item="$item" section="header_config" field="terms_position" type="select" default="after_assets" :options="['before_assets' => trans('documents.custom.before_assets'), 'after_assets' => trans('documents.custom.after_assets')]" />
+                            </div>
+                            <h4>{{ trans('documents.custom.fields') }}</h4>
+                            <p class="help-block">{{ trans('documents.custom.fields_help') }}</p>
+                            <div class="table-responsive">
+                                <table class="table table-condensed" id="form-fields">
+                                    <thead>
+                                        <tr>
+                                            <th><span class="sr-only">{{ trans('documents.workshop.design.move_up') }}</span></th>
+                                            <th>{{ trans('documents.workshop.design.label') }}</th>
+                                            <th>{{ trans('documents.custom.field_source') }}</th>
+                                            <th>{{ trans('documents.workshop.design.width') }}</th>
+                                            <th>{{ trans('documents.workshop.design.large') }}</th>
+                                            <th>{{ trans('documents.workshop.design.tall') }}</th>
+                                            <th><span class="sr-only">{{ trans('documents.workshop.design.remove') }}</span></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (old('header_config.fields', session()->hasOldInput() ? [] : ($item->header_config['fields'] ?? [])) as $field)
+                                            @include('documents.templates.field')
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                            @foreach ($errors->get('header_config.fields*') as $messages)
+                                <span class="alert-msg" role="alert">{{ implode(' ', (array) $messages) }}</span>
+                            @endforeach
+                            <template id="form-field">@include('documents.templates.field', ['field' => ['key' => 'custom_0']])</template>
+                            <button type="button" id="add-field" class="btn btn-sm btn-default" style="margin-bottom: 15px;">{{ trans('documents.custom.field_add') }}</button>
+                            <div class="document-grid">
+                                <x-document-setting :item="$item" section="header_config" field="fields_position" type="select" default="top" :options="['top' => trans('documents.custom.fields_top'), 'bottom' => trans('documents.custom.fields_bottom')]" />
+                                <x-document-setting :item="$item" section="header_config" field="color" type="color" default="#000000" />
                             </div>
                             <h4>{{ trans('documents.general.asset_columns') }}</h4>
                             @php $columns = old('asset_columns', $item->asset_columns ?? $service->defaultAssetColumns()); @endphp
@@ -378,6 +414,32 @@
             function updateFont() {
                 $('#custom-font-field').toggle($('#header_config_font_family').val() === 'custom');
             }
+            var rows = document.querySelector('#form-fields tbody');
+            function fieldsChanged() {
+                $('#form-fields').toggle(rows.rows.length > 0);
+                form.dispatchEvent(new Event('input', {bubbles: true}));
+            }
+            $(rows).on('click', 'button', function () {
+                var row = this.closest('tr');
+                if (this.dataset.move === 'up' && row.previousElementSibling) {
+                    row.previousElementSibling.before(row);
+                } else if (this.dataset.move === 'down' && row.nextElementSibling) {
+                    row.nextElementSibling.after(row);
+                } else if ('remove' in this.dataset) {
+                    row.remove();
+                }
+                this.focus();
+                fieldsChanged();
+            });
+            $('#add-field').on('click', function () {
+                var number = 1;
+                while (rows.querySelector('[data-key="custom_' + number + '"]')) { number++; }
+                rows.insertAdjacentHTML('beforeend', document.getElementById('form-field').innerHTML.replaceAll('custom_0', 'custom_' + number));
+                fieldsChanged();
+                rows.lastElementChild.querySelector('input[type="text"]').focus();
+            });
+            $('#form-fields').toggle(rows.rows.length > 0);
+
             $('#eula_enabled, #eula_format').on('change', updateTerms);
             $('#header_config_font_family').on('change', updateFont);
             updateTerms();

@@ -110,7 +110,7 @@ test('preview explains what is wrong with a design', function () {
 
 test('label language and date type are separate choices', function (array $design, string $expected) {
     $this->settings->set(['date_display_format' => 'Y-m-d', 'workshop_label_design' => $design === [] ? null : json_encode($design)]);
-    $maintenance = Maintenance::factory()->create(['start_date' => '2026-12-25']);
+    $maintenance = Maintenance::factory()->create(['start_date' => '2026-12-20', 'sent_at' => '2026-12-25']);
 
     $this->actingAs(User::factory()->superuser()->create())
         ->get(route('maintenances.workshop-label', $maintenance))

@@ -33,7 +33,7 @@ class ShowMaintenanceTest extends TestCase
         $sender = User::factory()->create(['phone' => '021-555-0100']);
         $maintenance = Maintenance::factory()->create([
             'name' => 'Broken <b>screen</b>',
-            'start_date' => '2026-12-25',
+            'start_date' => '2026-12-20', 'sent_at' => '2026-12-25',
             'responsible_party_id' => $sender->id,
         ]);
 

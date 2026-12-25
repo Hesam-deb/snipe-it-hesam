@@ -21,7 +21,7 @@ class DocumentPolicy extends SnipePermissionsPolicy
             return true;
         }
 
-        return $user->hasAccess('documents.view');
+        return $user->hasAccess('documents.view') || $this->isSignInPlace($item);
     }
 
     /**
@@ -33,17 +33,24 @@ class DocumentPolicy extends SnipePermissionsPolicy
             return true;
         }
 
-        return $user->hasAccess('documents.sign');
+        return $user->hasAccess('documents.sign') || $this->isSignInPlace($item);
     }
 
     public function signRole(User $user, Document $document, string $role, string $method = 'digital'): bool
     {
         if ($role === 'employee') {
             return (int) $document->assigned_to_id === (int) $user->id
-                || ($method === 'printed' && $user->hasAccess('documents.sign'));
+                || ($method === 'printed' && $user->hasAccess('documents.sign'))
+                || ($method === 'digital' && $this->isSignInPlace($document));
         }
 
         return $user->hasAccess('documents.sign');
+    }
+
+    /** The asset checkout sets this when the person signs on the screen of whoever hands over the asset. */
+    private function isSignInPlace($item): bool
+    {
+        return $item instanceof Document && (int) session('sign_in_place_document_id') === (int) $item->id;
     }
 
     public function cancel(User $user, $item = null)

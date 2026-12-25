@@ -61,6 +61,8 @@ class Maintenance extends SnipeModel implements CompanyableChild
         'is_warranty' => 'boolean',
         'start_date' => 'required|date',
         'expected_completion_date' => 'date|nullable|after_or_equal:start_date',
+        'sent_via' => 'nullable|string|max:100',
+        'sent_at' => 'nullable|date',
         'notes' => 'string|nullable',
         'cost' => 'numeric|nullable|gte:0|max:99999999999999999.99',
         'url' => 'nullable|url|max:255',
@@ -72,6 +74,7 @@ class Maintenance extends SnipeModel implements CompanyableChild
     protected $casts = [
         'start_date' => 'datetime',
         'expected_completion_date' => 'datetime',
+        'sent_at' => 'datetime',
         'completed_at' => 'datetime',
     ];
 
@@ -102,6 +105,8 @@ class Maintenance extends SnipeModel implements CompanyableChild
         // forwards to the renamed column.
         'completion_date',
         'asset_maintenance_time',
+        'sent_via',
+        'sent_at',
         'notes',
         'cost',
         'url',
@@ -124,6 +129,8 @@ class Maintenance extends SnipeModel implements CompanyableChild
             'name',
             'notes',
             'cost',
+            'sent_via',
+            'sent_at',
             'start_date',
             'expected_completion_date',
         ];
@@ -239,6 +246,11 @@ class Maintenance extends SnipeModel implements CompanyableChild
                 'field' => 'start_date',
                 'type' => 'date-range',
                 'label' => trans('admin/maintenances/form.start_date'),
+            ],
+            [
+                'field' => 'sent_at',
+                'type' => 'date-range',
+                'label' => trans('documents.workshop.sent_at'),
             ],
             [
                 'field' => 'expected_completion_date',

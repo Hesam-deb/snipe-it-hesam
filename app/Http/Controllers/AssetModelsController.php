@@ -14,6 +14,7 @@ use App\Models\CompanyableScope;
 use App\Models\CustomFieldDefault;
 use App\Models\CustomFieldset;
 use App\Models\User;
+use App\Services\Documents\CheckoutDocumentHook;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -689,6 +690,8 @@ class AssetModelsController extends Controller
             if (! $checkedOut) {
                 continue;
             }
+
+            app(CheckoutDocumentHook::class)->afterCheckoutSafe(Asset::whereKey($targetAssetId)->get(), $requester, $adminUser);
 
             // The state-machine listener only matches requestable_type=Asset;
             // AssetModel-typed request rows would slip past it. Call

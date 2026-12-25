@@ -131,6 +131,8 @@ class MaintenancesController extends Controller
             'asset_maintenance_time',
             'cost',
             'start_date',
+            'sent_via',
+            'sent_at',
             'expected_completion_date',
             // Legacy alias: API v1 callers passed sort=completion_date
             // against the pre-rename column. Kept in the allow-list and

@@ -188,6 +188,19 @@ class MaintenancesPresenter extends Presenter
                 'title' => trans('admin/maintenances/form.start_date'),
                 'formatter' => 'dateDisplayFormatter',
             ], [
+                'field' => 'sent_via',
+                'scope' => 'col',
+                'searchable' => true,
+                'sortable' => true,
+                'title' => trans('documents.workshop.sent_via'),
+            ], [
+                'field' => 'sent_at',
+                'scope' => 'col',
+                'searchable' => true,
+                'sortable' => true,
+                'title' => trans('documents.workshop.sent_at'),
+                'formatter' => 'dateDisplayFormatter',
+            ], [
                 'field' => 'expected_completion_date',
                 'scope' => 'col',
                 'searchable' => true,
@@ -399,6 +412,19 @@ class MaintenancesPresenter extends Presenter
                 'searchable' => true,
                 'sortable' => true,
                 'title' => trans('admin/maintenances/form.start_date'),
+                'formatter' => 'dateDisplayFormatter',
+            ], [
+                'field' => 'sent_via',
+                'scope' => 'col',
+                'searchable' => true,
+                'sortable' => true,
+                'title' => trans('documents.workshop.sent_via'),
+            ], [
+                'field' => 'sent_at',
+                'scope' => 'col',
+                'searchable' => true,
+                'sortable' => true,
+                'title' => trans('documents.workshop.sent_at'),
                 'formatter' => 'dateDisplayFormatter',
             ], [
                 'field' => 'expected_completion_date',

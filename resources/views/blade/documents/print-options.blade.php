@@ -19,6 +19,15 @@
                     <div class="form-group">
                         <x-documents.template-select :id="'template-'.$printContext" />
                     </div>
+                    @if (! $acceptance && count($assetIds) > 1)
+                        <details class="form-group">
+                            <summary style="display: list-item; cursor: pointer;">{{ trans('documents.general.pick_assets') }}</summary>
+                            <input type="hidden" name="pick_assets" value="1">
+                            @foreach ($user->assets as $asset)
+                                <label class="form-control"><input type="checkbox" name="asset_ids[]" value="{{ $asset->id }}" checked> {{ $asset->display_name }} ({{ $asset->asset_tag }})</label>
+                            @endforeach
+                        </details>
+                    @endif
                     <div class="form-group">
                         <label for="notes-{{ $printContext }}">{{ trans('documents.general.notes') }}</label>
                         <textarea id="notes-{{ $printContext }}" name="notes" class="form-control" rows="2" maxlength="1000">{{ old('notes') }}</textarea>
@@ -47,7 +56,7 @@
                 <tr>
                     <td><a href="{{ route('documents.show', $printDocument) }}">{{ $printDocument->number }}</a></td>
                     <td>{{ trans('documents.types.'.$printDocument->type) }}</td>
-                    <td><x-document-status :status="$printDocument->status" /></td>
+                    <td><x-document-status :status="$printDocument->status" :expired="(bool) $printDocument->replaced_by_id" /></td>
                     <td>{{ $printDocument->templateVersion?->snapshotField('name') }} — v{{ $printDocument->templateVersion?->version }}</td>
                     <td>{{ $printDocument->signed_at }}</td>
                     <td class="hidden-print">

@@ -55,6 +55,15 @@
                     :use-default-eula="(bool) old('use_default_eula', $item->use_default_eula)"
                 />
 
+                @if (! $item->category_type || $item->category_type === 'asset')
+                    <x-form.checkbox-row
+                        name="require_document"
+                        :label="trans('documents.general.category_require_document')"
+                        :help_text="trans('documents.general.category_require_document_help')"
+                        :checked="(bool) (session()->hasOldInput() ? old('require_document') : ($item->require_document ?? true))"
+                    />
+                @endif
+
                 <x-input.image-upload :item="$item" :imagePath="app('categories_upload_path')" />
 
                 <x-form.row
