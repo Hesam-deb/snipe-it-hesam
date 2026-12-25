@@ -28,6 +28,13 @@ class DocumentAuditService
             "Document {$document->number}: '{$signature->role}' signature recorded ({$signature->method}) by {$signature->signer_name}.");
     }
 
+    /** @param  string[]  $changes */
+    public function logEdited(Document $document, User $actor, array $changes): void
+    {
+        $this->log($document, ActionType::Update, $actor,
+            "Document {$document->number} edited before signing. ".implode('; ', $changes));
+    }
+
     public function logCancelled(Document $document, ?User $actor, string $reason): void
     {
         $this->log($document, ActionType::DocumentCancelled, $actor,

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Documents;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\DocumentContentRequest;
 use App\Models\Asset;
 use App\Models\Document;
 use App\Models\DocumentTemplate;
@@ -72,6 +73,8 @@ class DocumentsController extends Controller
             'asset_source' => ['nullable', 'in:all,selected'],
             'asset_ids' => ['exclude_if:asset_source,all', 'required', 'array', 'min:1'],
             'asset_ids.*' => ['exclude_if:asset_source,all', 'integer', 'exists:assets,id'],
+            'assigned_asset_ids' => ['exclude_unless:asset_source,all', 'required_with:pick_assets', 'array', 'min:1'],
+            'assigned_asset_ids.*' => ['integer'],
             'notes' => ['nullable', 'string', 'max:65535'],
         ]);
 
@@ -88,7 +91,7 @@ class DocumentsController extends Controller
         $assignee = \App\Models\User::findOrFail($validated['assigned_to_id']);
         app(\App\Services\Documents\DocumentPrintService::class)->authorizeUser($assignee);
         $assets = $request->input('asset_source') === 'all'
-            ? $assignee->assets()->limit(101)->get()
+            ? $assignee->assets()->when($validated['assigned_asset_ids'] ?? null, fn ($query, $ids) => $query->whereIn('assets.id', $ids))->limit(101)->get()
             : Asset::whereIn('id', $validated['asset_ids'])->get();
         if ($assets->isEmpty() || $assets->count() > 100) {
             return redirect()->back()->withInput()->with('error', trans($assets->isEmpty() ? 'documents.general.no_print_assets' : 'documents.general.print_asset_limit'));
@@ -130,7 +133,11 @@ class DocumentsController extends Controller
         $this->authorize('download', $document);
         $document->load(['templateVersion', 'items', 'signatures']);
 
-        return view('documents.print', ['document' => $document, 'isPreview' => false]);
+        return view('documents.print', [
+            'document' => $document,
+            'isPreview' => false,
+            'editable' => $this->documents->isEditable($document) && auth()->user()->can('update', $document),
+        ]);
     }
 
     /**
@@ -200,18 +207,15 @@ class DocumentsController extends Controller
             ->with('success', trans('documents.general.signature_captured'));
     }
 
-    public function fields(Request $request, Document $document): RedirectResponse
+    public function fields(DocumentContentRequest $request, Document $document): RedirectResponse
     {
-        $this->authorize('update', $document);
-        $validated = $request->validate(['fields' => ['required', 'array'], 'fields.*' => ['nullable', 'string', 'max:1000']]);
-
         try {
-            $this->documents->fillFields($document, $validated['fields']);
+            $this->documents->updateContent($document, $request->validated(), $request->user());
         } catch (\RuntimeException $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('documents.show', $document)->with('success', trans('documents.general.fields_saved'));
+        return redirect()->route($request->boolean('from_preview') ? 'documents.web-print' : 'documents.show', $document)->with('success', trans('documents.general.fields_saved'));
     }
 
     public function markPending(Request $request, Document $document): RedirectResponse

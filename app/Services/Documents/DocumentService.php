@@ -13,7 +13,9 @@ use App\Models\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -23,6 +25,15 @@ use RuntimeException;
  */
 class DocumentService
 {
+    /** Person details that can be corrected on an unsigned document, with their label. */
+    public const PERSON_FIELDS = [
+        'name' => 'general.name',
+        'employee_id' => 'general.employee_number',
+        'job_title' => 'admin/users/table.title',
+        'department' => 'general.department',
+        'email' => 'general.email',
+    ];
+
     public function __construct(
         private DocumentNumberService $numbers = new DocumentNumberService,
         private PdfService $pdfs = new PdfService,
@@ -173,32 +184,90 @@ class DocumentService
         $others->each(fn (DocumentItem $item) => $item->update(['document_id' => $rest->id]));
 
         foreach ([$document, $rest] as $changed) {
-            $changed->setRelation('items', $changed->items()->orderBy('id')->get());
-            $first = collect($changed->items->first()->snapshot)->except(['id', 'is_new'])->mapWithKeys(fn ($value, $field) => ['asset.'.$field => $value]);
-            $changed->data = [...$changed->data, ...$first, 'document.number' => $changed->number];
-            $this->renderAndStore($changed);
+            $this->refreshItems($changed);
         }
 
         $this->audit->logGenerated($rest, $actor);
         DocumentGenerated::dispatch($rest, $actor);
     }
 
-    /**
-     * Fill in the empty form fields. Not after a signature: that person signed the text as it was.
-     *
-     * @param  array<string, ?string>  $values  by field key
-     */
-    public function fillFields(Document $document, array $values): void
+    public function isEditable(Document $document): bool
     {
-        DB::transaction(function () use ($document, $values) {
+        return ! $document->isImmutable() && ! $document->signatures()->exists();
+    }
+
+    /**
+     * Correct what is written on the document. Not after a signature: that person signed the text as it was.
+     * The inventory and the agreement itself never change here.
+     *
+     * @param  array{fields?: array<string, ?string>, person?: array<string, ?string>, items?: array<int, array<string, ?string>>, swap?: array<int, int>, asset_ids?: int[]}  $input
+     */
+    public function updateContent(Document $document, array $input, User $actor): void
+    {
+        DB::transaction(function () use ($document, $input, $actor) {
             $document = Document::whereKey($document->id)->lockForUpdate()->firstOrFail();
-            if ($document->isImmutable() || $document->signatures()->exists()) {
+            if (! $this->isEditable($document)) {
                 throw new RuntimeException(trans('documents.general.fields_locked'));
             }
-            $allowed = app(DocumentLayout::class)->emptyFields($document);
-            $document->data = [...$document->data, ...array_intersect_key(Arr::prependKeysWith($values, 'field.'), $allowed)];
-            $this->renderAndStore($document);
+
+            $labels = app(DocumentLayout::class)->emptyFields($document);
+            $values = array_intersect_key(Arr::prependKeysWith($input['fields'] ?? [], 'field.'), $labels);
+            foreach (array_intersect_key($input['person'] ?? [], self::PERSON_FIELDS) as $field => $value) {
+                $values['user.'.$field] = Str::squish((string) $value);
+            }
+            $changes = [];
+            foreach ($values as $key => $value) {
+                $this->noteChange($changes, $labels[$key] ?? $key, $document->data[$key] ?? '', $value);
+            }
+            $document->data = [...$document->data, ...$values];
+
+            $swapped = [];
+            foreach ($document->items()->whereIn('id', array_keys($input['swap'] ?? []))->get() as $item) {
+                $asset = Asset::with(['model.manufacturer', 'status', 'location'])->findOrFail($input['swap'][$item->id]);
+                Gate::forUser($actor)->authorize('view', $asset);
+                $this->noteChange($changes, trans('general.asset'), $item->asset_tag, $asset->asset_tag);
+                $swapped[$item->item_id] = $asset->id;
+                $item->update($this->itemAttributes($asset, $item->snapshot['is_new'] ?? null) + ['condition' => null]);
+            }
+            if ($document->items()->pluck('item_id')->duplicates()->isNotEmpty()) {
+                throw new RuntimeException(trans('documents.general.asset_twice'));
+            }
+
+            foreach ($document->items()->whereIn('id', array_keys($input['items'] ?? []))->get() as $item) {
+                $snapshot = $item->snapshot;
+                $tag = $item->asset_tag;
+                foreach (array_intersect_key($input['items'][$item->id], DocumentItem::EDITABLE) as $field => $value) {
+                    $value = Str::squish((string) $value);
+                    $this->noteChange($changes, $tag.' '.$field, $item->{DocumentItem::EDITABLE[$field]}, $value);
+                    $item->{DocumentItem::EDITABLE[$field]} = $snapshot[$field] = $value;
+                }
+                $item->snapshot = $snapshot;
+                $item->save();
+            }
+
+            if (isset($input['asset_ids'])) {
+                $this->keepOnly($document, array_map(fn ($id) => $swapped[(int) $id] ?? (int) $id, $input['asset_ids']), $actor);
+            }
+            $this->refreshItems($document);
+            if ($changes) {
+                $this->audit->logEdited($document, $actor, $changes);
+            }
         });
+    }
+
+    private function noteChange(array &$changes, string $label, ?string $old, ?string $new): void
+    {
+        if ((string) $old !== (string) $new) {
+            $changes[] = $label.': "'.$old.'" → "'.$new.'"';
+        }
+    }
+
+    private function refreshItems(Document $document): void
+    {
+        $document->setRelation('items', $document->items()->orderBy('id')->get());
+        $first = collect($document->items->first()?->snapshot)->except(['id', 'is_new', 'condition'])->mapWithKeys(fn ($value, $field) => ['asset.'.$field => $value]);
+        $document->data = [...$document->data, ...$first, 'document.number' => $document->number];
+        $this->renderAndStore($document);
     }
 
     /** Unsigned checkout documents whose assets are all on this newer one would ask for the same signature twice. */
@@ -297,15 +366,19 @@ class DocumentService
      */
     private function snapshotAsset(Document $document, Asset $asset, ?bool $isNew = null): void
     {
-        DocumentItem::create([
-            'document_id' => $document->id,
+        DocumentItem::create(['document_id' => $document->id] + $this->itemAttributes($asset, $isNew));
+    }
+
+    private function itemAttributes(Asset $asset, ?bool $isNew): array
+    {
+        return [
             'item_id' => $asset->id,
             'asset_tag' => $asset->asset_tag,
             'name' => $asset->name,
             'model_name' => $asset->model?->name,
             'manufacturer_name' => $asset->model?->manufacturer?->name,
             'serial' => $asset->serial,
-            'status_name' => $asset->assetstatus?->name,
+            'status_name' => $asset->status?->name,
             'snapshot' => [
                 'id' => $asset->id,
                 'asset_tag' => $asset->asset_tag,
@@ -316,10 +389,10 @@ class DocumentService
                 'location' => $asset->location?->name,
                 'purchase_date' => (string) $asset->purchase_date,
                 'warranty_expiration' => ($asset->warranty_months && $asset->purchase_date) ? (string) $asset->warranty_expires : '',
-                'status' => $asset->assetstatus?->name,
+                'status' => $asset->status?->name,
                 'is_new' => $isNew,
             ],
-        ]);
+        ];
     }
 
     /**
@@ -342,7 +415,7 @@ class DocumentService
                 'location' => $asset->location?->name,
                 'purchase_date' => (string) $asset->purchase_date,
                 'warranty_expiration' => ($asset->warranty_months && $asset->purchase_date) ? (string) $asset->warranty_expires : '',
-                'status' => $asset->assetstatus?->name,
+                'status' => $asset->status?->name,
             ])->all(),
             'current_user' => $actor,
             'document' => [

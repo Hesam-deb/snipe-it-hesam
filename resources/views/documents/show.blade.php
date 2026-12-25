@@ -27,11 +27,7 @@
 
 @section('header_right')
     @can('download', $document)
-        @if ($document->pdf_path)
-            <a href="{{ route('documents.pdf', ['document' => $document, 'inline' => 1]) }}" class="btn btn-primary" target="_blank" rel="noopener"><i class="fa fa-print" aria-hidden="true"></i> {{ trans('documents.general.print_pdf') }}</a>
-            <a href="{{ route('documents.pdf', $document) }}" class="btn btn-default"><x-icon type="download" /> {{ trans('documents.general.download_pdf') }}</a>
-        @endif
-        <a href="{{ route('documents.web-print', $document) }}" class="btn btn-default" target="_blank" rel="noopener">{{ trans('documents.custom.web_print') }}</a>
+        <a href="{{ route('documents.web-print', $document) }}" class="btn btn-primary" target="_blank" rel="noopener"><i class="fa fa-print" aria-hidden="true"></i> {{ trans('documents.general.preview_print') }}</a>
     @endcan
 @stop
 
@@ -66,7 +62,7 @@
                         <p style="white-space: pre-wrap;"><strong>{{ trans('documents.general.notes') }}:</strong> {{ $document->notes }}</p>
                     @endif
                     @if ($document->replacedBy)
-                        <p><strong>{{ trans('documents.general.replaced_by', ['number' => $document->replacedBy->number]) }}</strong> <a href="{{ route('documents.show', $document->replacedBy) }}">{{ trans('general.view') }}</a></p>
+                        <p><strong><a href="{{ route('documents.show', $document->replacedBy) }}">{{ trans('documents.general.replaced_by', ['number' => $document->replacedBy->number]) }}</a></strong></p>
                     @endif
                     @if ($document->cancel_reason)
                         <p class="text-danger"><strong>{{ trans('documents.general.cancel_reason') }}:</strong> {{ $document->cancel_reason }}</p>

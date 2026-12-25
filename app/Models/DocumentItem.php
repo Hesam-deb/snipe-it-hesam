@@ -9,6 +9,12 @@ class DocumentItem extends Model
 {
     public const CONDITIONS = ['new', 'good', 'fair', 'damaged', 'needs_repair'];
 
+    /** Column by the name the asset table uses. */
+    public const EDITABLE = [
+        'asset_tag' => 'asset_tag', 'name' => 'name', 'model' => 'model_name', 'manufacturer' => 'manufacturer_name',
+        'serial' => 'serial', 'status' => 'status_name', 'condition' => 'condition',
+    ];
+
     protected $casts = [
         'snapshot' => 'json',
     ];

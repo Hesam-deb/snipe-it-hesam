@@ -4,6 +4,7 @@ namespace App\Services\Documents;
 
 use App\Helpers\Helper;
 use App\Models\Document;
+use App\Models\DocumentItem;
 use App\Models\Setting;
 use App\Support\Jalali\Jalali;
 use Carbon\Carbon;
@@ -157,6 +158,7 @@ class DocumentLayout
     public function assets(Document $document): array
     {
         return $document->items->values()->map(fn ($item, $index) => [
+            'id' => $item->id, 'item_id' => $item->item_id,
             'row' => $this->localizeNumbers((string) ($index + 1), $document),
             'asset_tag' => (string) $item->asset_tag, 'name' => (string) $item->name,
             'model' => (string) $item->model_name, 'manufacturer' => (string) $item->manufacturer_name,
@@ -211,7 +213,10 @@ class DocumentLayout
         return '<table width="100%"><tr><td width="50%">'.implode('<br>', $left).'</td><td width="50%" align="'.($this->isRtl($document) ? 'left' : 'right').'">'.implode('<br>', $right).'</td></tr></table>'.($config['show_rule'] ? '<hr>' : '');
     }
 
-    public function body(Document $document, bool $pdf = false): string
+    /**
+     * @param  bool  $editable  mark the asset table and the empty form fields for the print preview; the agreement is never marked
+     */
+    public function body(Document $document, bool $pdf = false, bool $editable = false): string
     {
         $version = $document->templateVersion;
         $snapshot = $version->snapshot;
@@ -226,7 +231,7 @@ class DocumentLayout
             $html .= '<table width="100%" cellpadding="4"><tr><td><b>'.e(trans('documents.general.assignee', [], $locale)).':</b> '.e($context['user.name'] ?? '').'</td><td><b>'.e(trans('admin/users/table.employee_num', [], $locale)).':</b> '.e($context['user.employee_id'] ?? '').'</td></tr><tr><td>'.e($context['user.department'] ?? '').'</td><td>'.e($context['user.email'] ?? '').'</td></tr></table>';
         }
         if ($config['fields_position'] === 'top') {
-            $html .= $this->fields($document, $config, $context);
+            $html .= $this->fields($document, $config, $context, $editable);
         }
         if (! empty($snapshot['body'])) {
             $html .= '<div>'.app(PlaceholderRenderer::class)->render(app(TemplateService::class)->sanitizeHtml($snapshot['body']), array_map(fn ($v) => e((string) $v), $context), array_map(fn ($row) => array_map(fn ($v) => e($v), $row), $this->assets($document))).'</div>';
@@ -262,8 +267,11 @@ class DocumentLayout
                     $html .= '<tr><td colspan="'.count($columns).'" width="100%"><b>'.e(trans('documents.general.group_'.$group, [], $locale)).'</b></td></tr>';
                 }
                 $html .= '<tr>';
-                foreach ($columns as $column) {
-                    $html .= '<td width="'.$width($column).'%"><bdi>'.e($row[$column] ?? '').'</bdi></td>';
+                foreach ($columns as $index => $column) {
+                    $pick = $editable && $index === 0 && $document->items->count() > 1
+                        ? '<input type="checkbox" class="screen-only" form="document-edit" name="asset_ids[]" value="'.(int) $row['item_id'].'" checked aria-label="'.e(trans('documents.general.keep_asset', ['tag' => $row['asset_tag']])).'"> ' : '';
+                    $edit = $editable && isset(DocumentItem::EDITABLE[$column]) ? ' data-edit="items['.(int) $row['id'].']['.$column.']"' : '';
+                    $html .= '<td width="'.$width($column).'%">'.$pick.'<bdi'.$edit.'>'.e($row[$column] ?? '').'</bdi></td>';
                 }
                 $html .= '</tr>';
             }
@@ -276,7 +284,7 @@ class DocumentLayout
             $html .= '<h3>'.e(trans('documents.general.notes', [], $locale)).'</h3><p>'.nl2br(e($document->notes)).'</p>';
         }
         if ($config['fields_position'] === 'bottom') {
-            $html .= $this->fields($document, $config, $context);
+            $html .= $this->fields($document, $config, $context, $editable);
         }
         $html .= $this->signatures($document, $pdf);
         if ($config['show_provenance']) {
@@ -284,6 +292,33 @@ class DocumentLayout
         }
 
         return $html;
+    }
+
+    /**
+     * Header and body for the editable print preview. Person and first-asset values, also those inside the
+     * agreement, are wrapped so the page can update them while someone types.
+     *
+     * @return array{header: string, body: string}
+     */
+    public function editablePreview(Document $document): array
+    {
+        $marked = clone $document;
+        $data = $marked->data ?? [];
+        $wrapped = [];
+        foreach ($data as $key => $value) {
+            if (preg_match('/\A(user|asset)\.\w+\z/', $key)) {
+                // Private-use characters: they are no letters, so they do not affect the text direction.
+                $token = "\u{E000}".count($wrapped)."\u{E001}";
+                $wrapped[$token] = '<bdi data-live="'.$key.'">'.e((string) $value).'</bdi>';
+                $data[$key] = $token;
+            }
+        }
+        $marked->data = $data;
+
+        return array_map(fn (string $html) => strtr($html, $wrapped), [
+            'header' => $this->header($marked),
+            'body' => $this->body($marked, editable: true),
+        ]);
     }
 
     /**
@@ -297,7 +332,7 @@ class DocumentLayout
             ->mapWithKeys(fn (array $field) => ['field.'.$field['key'] => $field['label']])->all();
     }
 
-    private function fields(Document $document, array $config, array $context): string
+    private function fields(Document $document, array $config, array $context, bool $editable): string
     {
         $html = '';
         $border = 'border:0.5px solid '.$config['color'].';';
@@ -305,9 +340,10 @@ class DocumentLayout
         foreach (WorkshopLabelDesign::rows($design, '') as $row) {
             $html .= '<table width="100%" cellpadding="4" nobr="true"><tr>';
             foreach ($row['cells'] as $cell) {
+                $edit = $editable && empty($cell['source']) ? ' data-edit="fields['.e($cell['key']).']"' : '';
                 $size = (float) $config['font_size'] * ($cell['large'] ? 1.5 : 1);
                 $html .= '<td width="'.$cell['percent'].'%" style="'.$border.'"><span style="font-size:'.round($config['font_size'] * 0.85, 2).'pt;">'.e($cell['label']).'</span><br>'
-                    .'<span style="font-size:'.$size.'pt;'.($cell['large'] ? 'font-weight:bold;' : '').'">'.nl2br(e($context[($cell['source'] ?? '') ?: 'field.'.$cell['key']] ?? '')).'&nbsp;</span>'
+                    .'<span style="font-size:'.$size.'pt;'.($cell['large'] ? 'font-weight:bold;' : '').'"><bdi'.$edit.'>'.nl2br(e($context[($cell['source'] ?? '') ?: 'field.'.$cell['key']] ?? '')).'</bdi>&nbsp;</span>'
                     .($cell['tall'] ? '<br><br><br>' : '').'</td>';
             }
             $html .= '</tr></table>';

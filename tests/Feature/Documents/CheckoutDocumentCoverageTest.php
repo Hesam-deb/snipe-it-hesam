@@ -263,4 +263,74 @@ class CheckoutDocumentCoverageTest extends TestCase
         $this->post(route('documents.fields', $document), ['fields' => ['custom_2' => 'Changed']])->assertSessionHas('error');
         $this->assertSame('Room <5>', $document->fresh()->data['field.custom_2']);
     }
+
+    public function test_print_preview_edits_everything_but_the_agreement_until_someone_signs(): void
+    {
+        $template = \App\Models\DocumentTemplate::sole();
+        app(TemplateService::class)->publishVersion($template, ['eula_enabled' => true, 'eula_title' => 'Terms', 'eula_body' => 'I, {{user.name}}, will be nice.', 'eula_version' => '2'], $this->admin);
+        [$one, $two] = Asset::factory()->count(2)->create()->all();
+        $this->actingAs($this->admin)->post(route('hardware.bulkcheckout.store'), ['selected_assets' => [$one->id, $two->id], 'checkout_to_type' => 'user', 'assigned_user' => $this->employee->id]);
+        $document = Document::sole();
+        $item = $document->items()->where('item_id', $one->id)->sole();
+        $url = route('documents.fields', $document);
+        $pdf = $document->pdf_sha256;
+
+        $page = $this->get(route('documents.web-print', $document))->assertOk()
+            ->assertDontSee(trans('documents.general.preview_locked'))
+            ->assertSee('data-edit="items['.$item->id.'][serial]"', false)
+            ->assertSee(route('documents.pdf', ['document' => $document, 'inline' => 1]));
+        $this->assertStringNotContainsString('data-edit', app(DocumentLayout::class)->terms($document));
+        $this->assertStringNotContainsString('data-edit', app(DocumentLayout::class)->body($document, true));
+        $this->assertStringContainsString('name="asset_ids[]"', $page->getContent());
+
+        $page->assertSee('I, <bdi data-live="user.name">'.e($document->data['user.name']).'</bdi>, will be nice.', false);
+        $this->assertStringNotContainsString('data-live', app(DocumentLayout::class)->body($document));
+
+        $edit = ['from_preview' => 1, 'pick_assets' => 1, 'asset_ids' => [$one->id], 'person' => ['name' => 'Corrected <b>Name</b>'], 'items' => [$item->id => ['serial' => 'NEW-SERIAL', 'condition' => 'Small scratch on the lid, left side']]];
+        $this->post($url, ['person' => ['username' => 'x']] + $edit)->assertSessionHasErrors('person');
+        $this->post($url, ['items' => [$item->id => ['item_id' => 1]]] + $edit)->assertSessionHasErrors();
+        $this->post($url, ['pick_assets' => 1])->assertSessionHasErrors('asset_ids');
+        $this->post($url, $edit)->assertSessionHasNoErrors()->assertSessionMissing('error')->assertRedirect(route('documents.web-print', $document));
+
+        $document = $document->fresh();
+        $this->assertNotSame($pdf, $document->pdf_sha256);
+        $this->assertSame([$one->id], $this->itemIds($document));
+        $this->assertSame([$two->id], $this->itemIds(Document::latest('id')->first()));
+        $html = app(DocumentLayout::class)->body($document);
+        $this->assertStringContainsString('NEW-SERIAL', $html);
+        $this->assertStringContainsString('I, Corrected &lt;b&gt;Name&lt;/b&gt;, will be nice.', $html);
+        $this->assertSame('NEW-SERIAL', $document->data['asset.serial']);
+        $this->assertNotSame('NEW-SERIAL', $one->fresh()->serial, 'The inventory record stays as it is.');
+        $this->assertDatabaseHas('action_logs', ['item_type' => Document::class, 'item_id' => $document->id, 'action_type' => 'update']);
+
+        $other = Document::latest('id')->first();
+        $this->post($url, ['items' => [$other->items()->sole()->id => ['serial' => 'WRONG-DOCUMENT']]]);
+        $this->assertNotSame('WRONG-DOCUMENT', $other->items()->sole()->serial);
+
+        $this->sign($document);
+        $this->get(route('documents.web-print', $document))->assertDontSee('data-edit="', false)->assertDontSee('id="document-edit"', false)->assertSee(trans('documents.general.preview_locked'));
+        $this->post($url, ['person' => ['name' => 'Too late']])->assertSessionHas('error');
+        $this->assertSame('Corrected <b>Name</b>', $document->fresh()->data['user.name']);
+    }
+
+    public function test_print_preview_can_swap_an_asset_for_another_one(): void
+    {
+        [$one, $two, $other] = Asset::factory()->count(3)->create()->all();
+        $this->actingAs($this->admin)->post(route('hardware.bulkcheckout.store'), ['selected_assets' => [$one->id, $two->id], 'checkout_to_type' => 'user', 'assigned_user' => $this->employee->id]);
+        $document = Document::sole();
+        $item = $document->items()->where('item_id', $one->id)->sole();
+        $url = route('documents.fields', $document);
+
+        $this->post($url, ['swap' => [$item->id => $two->id]])->assertSessionHas('error', trans('documents.general.asset_twice'));
+        $this->post($url, ['swap' => [$item->id => 999999]])->assertSessionHas('error');
+        $this->assertEqualsCanonicalizing([$one->id, $two->id], $this->itemIds($document));
+
+        // The ticked box still carries the old asset, and typed text wins over the copied value.
+        $this->post($url, ['swap' => [$item->id => $other->id], 'items' => [$item->id => ['name' => 'Typed name']], 'pick_assets' => 1, 'asset_ids' => [$one->id]])
+            ->assertSessionHasNoErrors()->assertSessionMissing('error');
+        $item->refresh();
+        $this->assertSame([$other->id], $this->itemIds($document));
+        $this->assertSame([$other->serial, 'Typed name', $other->status->name], [$item->serial, $item->name, $item->status_name]);
+        $this->assertSame($other->serial, $document->fresh()->data['asset.serial']);
+    }
 }

@@ -82,6 +82,10 @@ class DocumentWorkflowUiTest extends TestCase
         $this->post(route('documents.store'), $input + ['asset_ids' => [$other->id]])->assertSessionHasNoErrors();
         $this->assertEqualsCanonicalizing($assets->pluck('id')->all(), Document::sole()->items->pluck('item_id')->all());
         $this->post(route('documents.store'), ['asset_source' => 'selected'] + $input)->assertSessionHasErrors('asset_ids');
+
+        $this->post(route('documents.store'), $input + ['pick_assets' => 1])->assertSessionHasErrors('assigned_asset_ids');
+        $this->post(route('documents.store'), $input + ['pick_assets' => 1, 'assigned_asset_ids' => [$assets[0]->id, $other->id]])->assertSessionHasNoErrors();
+        $this->assertSame([$assets[0]->id], Document::latest('id')->first()->items->pluck('item_id')->all(), 'Only assets this person holds.');
     }
 
     public function test_history_groups_documents_that_need_a_signature(): void
