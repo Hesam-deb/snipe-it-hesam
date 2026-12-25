@@ -17,6 +17,8 @@ use Illuminate\Validation\Rule;
  */
 class TemplateService
 {
+    public const ASSET_COLUMNS = ['row', 'asset_tag', 'name', 'model', 'manufacturer', 'serial', 'status', 'condition'];
+
     public function rules(int $templateId = 0): array
     {
         return [
@@ -30,7 +32,7 @@ class TemplateService
             'footer_config' => ['nullable', 'array'],
             'signature_config' => ['nullable', 'array'],
             'asset_columns' => ['required_if:layout_submitted,1', 'nullable', 'array', 'min:1'],
-            'asset_columns.*' => ['string', Rule::in(['asset_tag', 'name', 'model', 'manufacturer', 'serial', 'status', 'condition'])],
+            'asset_columns.*' => ['string', Rule::in(self::ASSET_COLUMNS)],
             'layout_submitted' => ['sometimes', 'boolean'],
             'signature_roles' => ['required_if:layout_submitted,1', 'array', 'min:1'],
             'signature_roles.*' => ['string', 'distinct', Rule::in(['employee', 'it_representative', 'manager', 'custom'])],

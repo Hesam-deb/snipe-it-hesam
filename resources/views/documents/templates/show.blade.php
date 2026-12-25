@@ -6,7 +6,7 @@
 @stop
 
 @push('css')
-<style>.document-terms { overflow-wrap: anywhere; } .document-terms table { width:100%; border-collapse:collapse; } .document-terms td, .document-terms th { border:1px solid #ddd; padding:6px; }</style>
+<style>.document-terms { overflow-wrap: anywhere; } .document-terms h1 { font-size: 20px; } .document-terms h2 { font-size: 17px; } .document-terms h3 { font-size: 15px; } .document-terms table { width:100%; border-collapse:collapse; } .document-terms td, .document-terms th { border:1px solid #ddd; padding:6px; }</style>
 @endpush
 
 @section('content')
@@ -41,7 +41,7 @@
                             </tr>
                             <tr>
                                 <td>{{ trans('documents.general.signature_config') }}</td>
-                                <td>{{ implode(', ', array_map(fn ($r) => ucfirst(str_replace('_', ' ', $r)), $item->signature_config['roles'] ?? [])) }}</td>
+                                <td>{{ implode(', ', array_map(fn ($r) => $item->signature_config['labels'][$r] ?? trans('documents.custom.role_'.$r), $item->signature_config['roles'] ?? [])) }}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -51,7 +51,7 @@
                     @if ($terms['eula_enabled'])
                         <h4>{{ $terms['eula_title'] ?: trans('documents.general.eula') }}</h4>
                         <p class="text-muted">{{ trans('documents.general.eula_version') }}: {{ $terms['eula_version'] }}</p>
-                        <div class="well document-terms">{!! app(\App\Services\Documents\TemplateService::class)->renderTerms($terms['eula_body'], $terms['eula_format']) !!}</div>
+                        <div class="well document-terms" dir="auto">{!! app(\App\Services\Documents\TemplateService::class)->renderTerms($terms['eula_body'], $terms['eula_format']) !!}</div>
                     @else
                         <p>{{ trans('documents.general.terms_disabled') }}</p>
                     @endif

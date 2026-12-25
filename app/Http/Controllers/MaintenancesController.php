@@ -11,6 +11,8 @@ use App\Models\Asset;
 use App\Models\Company;
 use App\Models\Maintenance;
 use App\Models\MaintenanceType;
+use App\Services\Documents\DocumentFonts;
+use App\Services\Documents\WorkshopLabelDesign;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -412,5 +414,29 @@ class MaintenancesController extends Controller
         $this->authorize('view', $maintenance->asset);
 
         return view('maintenances.view')->with('maintenance', $maintenance);
+    }
+
+    /**
+     * Printable label that goes with a device to the repair workshop. It shows a phone number, so it needs edit access.
+     */
+    public function workshopLabel(Request $request, Maintenance $maintenance, DocumentFonts $fonts): View
+    {
+        $this->authorize('update', $maintenance->asset);
+
+        $design = WorkshopLabelDesign::current();
+        $size = $request->string('size')->value();
+        if ($size !== 'legacy' && ! array_key_exists($size, WorkshopLabelDesign::SIZES)) {
+            $size = $design['default_size'];
+        }
+
+        return view('maintenances.workshop-label', [
+            'maintenance' => $maintenance,
+            'design' => $design,
+            'values' => $size === 'legacy'
+                ? WorkshopLabelDesign::values($maintenance, 'fa-IR', 'jalali')
+                : WorkshopLabelDesign::values($maintenance, $design['language'], $design['date_type']),
+            'font' => $fonts->webFont($design),
+            'size' => $size,
+        ]);
     }
 }

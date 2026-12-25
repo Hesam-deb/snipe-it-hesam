@@ -1,4 +1,4 @@
-@props(['id' => 'document_template_version_id', 'selected' => null, 'required' => true])
+@props(['id' => 'document_template_version_id', 'selected' => null, 'required' => true, 'showLabel' => true])
 @php
     $documentTemplates = app(\App\Services\Documents\DocumentPrintService::class)->templates();
     $selectedVersionId = old('document_template_version_id', $selected);
@@ -6,7 +6,7 @@
         ? \App\Models\DocumentTemplateVersion::whereHas('template', fn ($item) => $item->active())->find($selectedVersionId)
         : null;
 @endphp
-<label for="{{ $id }}">{{ trans('documents.general.template') }}</label>
+@if ($showLabel)<label for="{{ $id }}">{{ trans('documents.general.template') }}</label>@endif
 <select id="{{ $id }}" name="document_template_version_id" class="form-control" @required($required)>
     <option value="">{{ trans('documents.general.choose_template') }}</option>
     @foreach ($documentTemplates as $documentTemplate)

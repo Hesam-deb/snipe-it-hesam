@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Documents\DocumentFonts;
 use App\Services\Documents\DocumentLayout;
 use App\Services\Documents\DocumentService;
+use App\Services\Documents\PdfService;
 use App\Services\Documents\TemplateService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -94,6 +95,41 @@ class DocumentCustomizationTest extends TestCase
         $this->assertStringContainsString('**Admin**', $html);
         $this->assertStringContainsString('{{company.name}}', $html);
         $this->postJson(route('documents.templates.markdown-preview'), ['text' => '**{{user.name}}**', 'format' => 'markdown'])->assertOk()->assertJsonPath('html', '<p><strong>'.trans('documents.general.sample_employee').'</strong></p>');
+    }
+
+    public function test_farsi_documents_use_farsi_labels_direction_and_dates_whatever_the_viewer_locale(): void
+    {
+        $this->post(route('documents.templates.store'), $this->input([
+            'language' => 'FA', 'eula_body' => 'تاریخ {{document.date_formatted}}',
+            'asset_columns' => ['row', 'name', 'condition'],
+            'header_config' => ['date_format' => 'Y-m-d', 'show_assignee' => 1],
+            'footer_config' => ['show_pages' => 1],
+            'signature_config' => ['labels' => ['employee' => 'Employee', 'manager' => 'مدیر واحد'], 'show_date' => 1],
+        ]))->assertSessionHasNoErrors();
+        $version = app(TemplateService::class)->publishVersion(DocumentTemplate::sole(), [], $this->admin);
+        $this->travelTo('2026-09-26 12:00:00');
+        $document = app(DocumentService::class)->generate($version, User::factory()->create(), collect([Asset::factory()->create()]), [], $this->admin);
+
+        $this->get(route('documents.web-print', $document))->assertOk()
+            ->assertSee('lang="fa-IR" dir="rtl"', false)
+            ->assertSeeInOrder(['ردیف', 'شرح کالا', 'توضیحات و وضعیت تحویل', '۱'])
+            ->assertSee('تاریخ ۱۴۰۵/۰۷/۰۴')->assertSee('تحویل‌گیرنده')->assertSee('مدیر واحد')
+            ->assertDontSee('1405-07-04')->assertDontSee('Employee No.');
+        $this->assertStringStartsWith('%PDF', Storage::get($document->pdf_path));
+    }
+
+    public function test_pdf_keeps_latin_names_in_order_inside_farsi_text(): void
+    {
+        $keep = new \ReflectionMethod(PdfService::class, 'keepLatinOrder');
+        $this->assertSame("<b title=\"a b\">نام: Mary\u{202D} \u{202C}Example</b> R&amp;D در 1405/07/04", $keep->invoke(new PdfService, '<b title="a b">نام: Mary Example</b> R&amp;D در 1405/07/04'));
+        $this->assertSame('Mary Example', $keep->invoke(new PdfService, 'Mary Example'));
+    }
+
+    public function test_farsi_terms_are_rtl_inside_an_english_document(): void
+    {
+        $this->post(route('documents.templates.store'), $this->input(['eula_title' => 'تعهدنامه', 'eula_body' => 'متن', 'eula_format' => 'plain']))->assertSessionHasNoErrors();
+        $this->get(route('documents.templates.preview', ['template' => DocumentTemplate::sole(), 'web' => 1]))->assertOk()
+            ->assertSee('dir="ltr"', false)->assertSee('<div dir="rtl" style="text-align:right;"><h2', false)->assertSee('Equipment recipient');
     }
 
     public function test_invalid_layout_values_and_font_uploads_are_rejected(): void

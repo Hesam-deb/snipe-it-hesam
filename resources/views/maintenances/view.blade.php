@@ -201,6 +201,12 @@
                     <x-slot:buttons>
                         <x-button.edit :item="$maintenance" :route="route('maintenances.edit', $maintenance->id)" />
                         <x-button.note :item="$maintenance"/>
+                        @can('update', $maintenance->asset)
+                            <a href="{{ route('maintenances.workshop-label', $maintenance) }}" target="_blank" rel="noopener" class="btn btn-sm btn-default hidden-print" data-tooltip="true" title="{{ trans('documents.workshop.print') }}">
+                                <x-icon type="print" class="fa-fw"/>
+                                <span class="sr-only">{{ trans('documents.workshop.print') }}</span>
+                            </a>
+                        @endcan
                         @if (! $maintenance->completed_at)
                             @can('update', $maintenance->asset)
                                 <button type="button" class="btn btn-success btn-sm" data-toggle="modal" data-target="#completeMaintenanceModal" data-tooltip="true" title="{{ trans('admin/maintenances/form.mark_complete') }}">

@@ -32,8 +32,9 @@
                                     :selected="old('source_id')" :required="true" :hideNewButton="true"
                                     id="print_assigned_user" wrapperId="print_assigned_user_group" />
                                 <div class="form-group">
-                                    <div class="col-md-7 col-md-offset-3">
-                                        <x-documents.template-select id="print_document_template" />
+                                    <label class="col-md-3 control-label" for="print_document_template">{{ trans('documents.general.template') }}</label>
+                                    <div class="col-md-7">
+                                        <x-documents.template-select id="print_document_template" :showLabel="false" />
                                     </div>
                                 </div>
                                 <x-form.row :label="trans('documents.general.notes')" name="print_notes">

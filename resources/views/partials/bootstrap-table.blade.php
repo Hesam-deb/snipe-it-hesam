@@ -4386,6 +4386,10 @@
             actions += '<a href="{{ config('app.url') }}/maintenances/' + row.id + '/edit" class="actions btn btn-sm btn-warning hidden-print" data-tooltip="true" title="{{ trans('general.update') }}"><x-icon type="edit" class="fa-fw" /><span class="sr-only">{{ trans('general.update') }}</span></a>&nbsp;';
         }
 
+        if ((row.available_actions) && (row.available_actions.update === true)) {
+            actions += '<a href="{{ config('app.url') }}/maintenances/' + row.id + '/workshop-label" target="_blank" rel="noopener" class="actions btn btn-sm btn-default hidden-print" data-tooltip="true" title="{{ trans('documents.workshop.print') }}"><x-icon type="print" class="fa-fw" /><span class="sr-only">{{ trans('documents.workshop.print') }}</span></a>&nbsp;';
+        }
+
         if ((row.available_actions) && (row.available_actions.complete === true)) {
             actions += '<button type="button" class="actions btn btn-sm btn-success hidden-print complete-maintenance" data-tooltip="true" title="{{ trans('admin/maintenances/form.mark_complete') }}" data-url="{{ config('app.url') }}/maintenances/' + row.id + '/complete"><x-icon type="checkmark" class="fa-fw" /><span class="sr-only">{{ trans('admin/maintenances/form.mark_complete') }}</span></button>&nbsp;';
         } else {

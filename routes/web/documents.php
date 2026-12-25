@@ -3,6 +3,7 @@
 use App\Http\Controllers\Documents\DocumentsController;
 use App\Http\Controllers\Documents\DocumentTemplatesController;
 use App\Http\Controllers\Documents\PrintDocumentsController;
+use App\Http\Controllers\Documents\WorkshopLabelDesignController;
 use Illuminate\Support\Facades\Route;
 use Tabuna\Breadcrumbs\Trail;
 
@@ -49,6 +50,22 @@ Route::group(['middleware' => ['auth']], function () {
 
     Route::post('documents/{document}/cancel', [DocumentsController::class, 'cancel'])
         ->name('documents.cancel');
+
+    // Design of the label printed from a maintenance
+    Route::get('workshop-label/design', [WorkshopLabelDesignController::class, 'edit'])
+        ->name('documents.workshop-label.edit')
+        ->breadcrumbs(fn (Trail $trail) => $trail->parent('documents.templates.index')
+            ->push(trans('documents.workshop.design.heading'), route('documents.workshop-label.edit'))
+        );
+
+    Route::post('workshop-label/design/preview', [WorkshopLabelDesignController::class, 'preview'])
+        ->name('documents.workshop-label.preview');
+
+    Route::put('workshop-label/design', [WorkshopLabelDesignController::class, 'update'])
+        ->name('documents.workshop-label.update');
+
+    Route::delete('workshop-label/design', [WorkshopLabelDesignController::class, 'destroy'])
+        ->name('documents.workshop-label.destroy');
 
     // Document Templates
     Route::get('document-templates', [DocumentTemplatesController::class, 'index'])

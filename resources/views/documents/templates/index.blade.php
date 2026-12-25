@@ -13,6 +13,9 @@
                 <div class="box-header with-border">
                     <h3 class="box-title">{{ trans('documents.general.templates') }}</h3>
                     <div class="box-tools pull-right">
+                        @can('update', \App\Models\DocumentTemplate::class)
+                            <a href="{{ route('documents.workshop-label.edit') }}" class="btn btn-sm btn-default">{{ trans('documents.workshop.design.heading') }}</a>
+                        @endcan
                         @can('create', \App\Models\DocumentTemplate::class)
                             <a href="{{ route('documents.templates.create') }}" class="btn btn-sm btn-theme">
                                 <x-icon type="plus" /> {{ trans('documents.general.create_template') }}</a>

@@ -16,7 +16,9 @@
         .document-terms { overflow-wrap: anywhere; }
         .document-terms table { width: 100%; border-collapse: collapse; }
         .document-terms td, .document-terms th { border: 1px solid #ddd; padding: 6px; }
-        #terms-confirmation label { padding-left: 32px; }
+        .document-terms h1 { font-size: 20px; } .document-terms h2 { font-size: 17px; } .document-terms h3 { font-size: 15px; }
+        .document-checkbox.document-checkbox { display: flex; align-items: center; gap: 8px; padding: 0; }
+        .document-checkbox input[type="checkbox"] { position: static; margin: 0; flex: none; }
     </style>
 @endpush
 
@@ -118,7 +120,7 @@
                     @if ($document->templateVersion?->eula_enabled)
                         <h4>{!! app(\App\Services\Documents\DocumentLayout::class)->text($document->templateVersion->eula_title ?: trans('documents.general.eula'), $document) !!}</h4>
                         <p class="text-muted">{{ trans('documents.general.version') }}: {{ $document->templateVersion->eula_version }}</p>
-                        <div class="well document-terms">{!! app(\App\Services\Documents\DocumentLayout::class)->terms($document) !!}</div>
+                        <div class="well document-terms" dir="auto">{!! app(\App\Services\Documents\DocumentLayout::class)->terms($document) !!}</div>
                     @endif
 
                     {{-- Signature panel (spec §7) --}}
@@ -141,7 +143,7 @@
                             @foreach ($progress['required'] as $role)
                                 @php $signature = $document->signatures->firstWhere('role', $role); @endphp
                                 <tr>
-                                    <td>{{ $document->templateVersion->snapshot['signature_config']['labels'][$role] ?? ucfirst(str_replace('_', ' ', $role)) }}</td>
+                                    <td>{{ app(\App\Services\Documents\DocumentLayout::class)->roleLabel($document, $role) }}</td>
                                     <td>{{ $signature->signer_name ?? trans('documents.general.awaiting_signature') }}</td>
                                     <td>{{ $signature ? trans('documents.general.'.$signature->method) : '—' }}</td>
                                     <td>{{ $signature->signed_at ?? '—' }}</td>
@@ -166,7 +168,7 @@
                                         <label for="role">{{ trans('documents.general.role') }}</label>
                                         <select class="form-control select2" name="role" id="role" data-minimum-results-for-search="Infinity" style="width: 100%;">
                                             @foreach ($openRoles as $role)
-                                                <option value="{{ $role }}" data-digital="{{ auth()->user()->can('signRole', [$document, $role, 'digital']) ? '1' : '0' }}">{{ $document->templateVersion->snapshot['signature_config']['labels'][$role] ?? ucfirst(str_replace('_', ' ', $role)) }}</option>
+                                                <option value="{{ $role }}" data-digital="{{ auth()->user()->can('signRole', [$document, $role, 'digital']) ? '1' : '0' }}">{{ app(\App\Services\Documents\DocumentLayout::class)->roleLabel($document, $role) }}</option>
                                             @endforeach
                                         </select>
                                     </div>
@@ -184,7 +186,7 @@
 
                                     @if ($document->templateVersion?->eula_enabled)
                                         <div class="checkbox" id="terms-confirmation">
-                                            <label><input type="checkbox" name="agree_terms" id="agree_terms" value="1"> {{ trans('documents.general.agree_terms') }}</label>
+                                            <label class="document-checkbox"><input type="checkbox" name="agree_terms" id="agree_terms" value="1"> {{ trans('documents.general.agree_terms') }}</label>
                                             <x-form.error name="agree_terms" />
                                         </div>
                                     @endif

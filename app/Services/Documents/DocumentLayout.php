@@ -2,6 +2,7 @@
 
 namespace App\Services\Documents;
 
+use App\Helpers\Helper;
 use App\Models\Document;
 use App\Models\Setting;
 use App\Support\Jalali\Jalali;
@@ -64,6 +65,40 @@ class DocumentLayout
         return $rules;
     }
 
+    /**
+     * Printed labels follow the template language, not the language of whoever opens the document.
+     */
+    public function locale(Document $document): string
+    {
+        return Helper::mapLegacyLocale(strtolower(substr((string) ($document->templateVersion->snapshot['language'] ?? 'en'), 0, 2)));
+    }
+
+    public function isRtl(Document $document): bool
+    {
+        return in_array($this->locale($document), ['ar-SA', 'fa-IR', 'he-IL'], true);
+    }
+
+    /**
+     * Persian digits, and slashes because bidi reorders hyphenated dates that follow Persian text.
+     */
+    public function localizeNumbers(string $value, Document $document): string
+    {
+        return $this->locale($document) === 'fa-IR'
+            ? strtr($value, [' / ' => ' – ', '-' => '/', '0' => '۰', '1' => '۱', '2' => '۲', '3' => '۳', '4' => '۴', '5' => '۵', '6' => '۶', '7' => '۷', '8' => '۸', '9' => '۹'])
+            : $value;
+    }
+
+    /**
+     * Labels left at their English default are translated; renamed labels are kept.
+     */
+    public function roleLabel(Document $document, string $role): string
+    {
+        $key = 'documents.custom.role_'.$role;
+        $label = $document->templateVersion->snapshot['signature_config']['labels'][$role] ?? null;
+
+        return $label === null || $label === trans($key, [], 'en-US') ? trans($key, [], $this->locale($document)) : $label;
+    }
+
     public function headerConfig(Document $document): array
     {
         return array_replace(self::HEADER_DEFAULTS, $document->templateVersion->snapshot['header_config'] ?? []);
@@ -98,9 +133,9 @@ class DocumentLayout
         foreach (['document.date', 'checkout.date', 'checkout.expected_return'] as $key) {
             $date = $context[$key] ?? ($key === 'document.date' ? $document->created_at : null);
             if ($date) {
-                $context[$key.'_formatted'] = $this->date($date, $config);
-                $context[$key] = Carbon::parse($date)->format($config['date_format']);
-                $context[$key.'_jalali'] = Jalali::format($date, $config['date_format']);
+                $context[$key.'_formatted'] = $this->localizeNumbers($this->date($date, $config), $document);
+                $context[$key] = $this->localizeNumbers(Carbon::parse($date)->format($config['date_format']), $document);
+                $context[$key.'_jalali'] = $this->localizeNumbers(Jalali::format($date, $config['date_format']), $document);
             }
         }
 
@@ -109,7 +144,8 @@ class DocumentLayout
 
     public function assets(Document $document): array
     {
-        return $document->items->map(fn ($item) => [
+        return $document->items->values()->map(fn ($item, $index) => [
+            'row' => $this->localizeNumbers((string) ($index + 1), $document),
             'asset_tag' => (string) $item->asset_tag, 'name' => (string) $item->name,
             'model' => (string) $item->model_name, 'manufacturer' => (string) $item->manufacturer_name,
             'serial' => (string) $item->serial, 'status' => (string) $item->status_name,
@@ -151,13 +187,13 @@ class DocumentLayout
             $right[] = '<b>'.e($document->number).'</b>';
         }
         if ($config['show_date']) {
-            $right[] = e($this->date($document->data['document.date'] ?? $document->created_at, $config));
+            $right[] = e($this->localizeNumbers($this->date($document->data['document.date'] ?? $document->created_at, $config), $document));
         }
         if ($config['right_text']) {
             $right[] = $this->text($config['right_text'], $document);
         }
 
-        return '<table width="100%"><tr><td width="50%">'.implode('<br>', $left).'</td><td width="50%" align="right">'.implode('<br>', $right).'</td></tr></table>'.($config['show_rule'] ? '<hr>' : '');
+        return '<table width="100%"><tr><td width="50%">'.implode('<br>', $left).'</td><td width="50%" align="'.($this->isRtl($document) ? 'left' : 'right').'">'.implode('<br>', $right).'</td></tr></table>'.($config['show_rule'] ? '<hr>' : '');
     }
 
     public function body(Document $document, bool $pdf = false): string
@@ -166,22 +202,28 @@ class DocumentLayout
         $snapshot = $version->snapshot;
         $config = $this->headerConfig($document);
         $context = $this->context($document);
+        $locale = $this->locale($document);
         $html = '';
         if ($config['show_title']) {
             $html .= '<h1 style="font-size:'.(float) $config['heading_size'].'pt;">'.$this->text($config['title'] ?: $snapshot['name'], $document).'</h1>';
         }
         if ($config['show_assignee']) {
-            $html .= '<table width="100%" cellpadding="4"><tr><td><b>'.e(trans('documents.general.assignee')).':</b> '.e($context['user.name'] ?? '').'</td><td><b>'.e(trans('admin/users/table.employee_num')).':</b> '.e($context['user.employee_id'] ?? '').'</td></tr><tr><td>'.e($context['user.department'] ?? '').'</td><td>'.e($context['user.email'] ?? '').'</td></tr></table>';
+            $html .= '<table width="100%" cellpadding="4"><tr><td><b>'.e(trans('documents.general.assignee', [], $locale)).':</b> '.e($context['user.name'] ?? '').'</td><td><b>'.e(trans('admin/users/table.employee_num', [], $locale)).':</b> '.e($context['user.employee_id'] ?? '').'</td></tr><tr><td>'.e($context['user.department'] ?? '').'</td><td>'.e($context['user.email'] ?? '').'</td></tr></table>';
         }
         if (! empty($snapshot['body'])) {
-            $html .= app(PlaceholderRenderer::class)->render(app(TemplateService::class)->sanitizeHtml($snapshot['body']), array_map(fn ($v) => e((string) $v), $context), array_map(fn ($row) => array_map(fn ($v) => e($v), $row), $this->assets($document)));
+            $html .= '<div>'.app(PlaceholderRenderer::class)->render(app(TemplateService::class)->sanitizeHtml($snapshot['body']), array_map(fn ($v) => e((string) $v), $context), array_map(fn ($row) => array_map(fn ($v) => e($v), $row), $this->assets($document))).'</div>';
         }
         $terms = '';
         if ($version->eula_enabled && $version->eula_body) {
             $terms = '<h2 style="font-size:'.(float) $config['heading_size'].'pt;">'.$this->text($version->eula_title, $document).'</h2>'.$this->terms($document);
             if ($config['show_revision'] && $version->eula_version) {
-                $terms .= '<p><i>'.e(trans('documents.general.eula_version')).': '.e($version->eula_version).'</i></p>';
+                $terms .= '<p><i>'.e(trans('documents.general.eula_version', [], $locale)).': '.e($version->eula_version).'</i></p>';
             }
+            // First letter decides, so Persian terms read correctly in a template still marked English.
+            preg_match('/\p{L}/u', strip_tags($terms), $letter);
+            $rtlTerms = $letter ? Helper::hasRtl($letter[0]) : $this->isRtl($document);
+            $align = $config['alignment'] === 'start' && $rtlTerms !== $this->isRtl($document) ? ' style="text-align:'.($rtlTerms ? 'right' : 'left').';"' : '';
+            $terms = '<div dir="'.($rtlTerms ? 'rtl' : 'ltr').'"'.$align.'>'.$terms.'</div>';
         }
         if ($config['terms_position'] === 'before_assets') {
             $html .= $terms;
@@ -189,14 +231,16 @@ class DocumentLayout
         if ($config['show_assets']) {
             $columns = $snapshot['asset_columns'] ?? app(TemplateService::class)->defaultAssetColumns();
             $html .= '<table width="100%" border="0.5" cellpadding="4"><thead><tr>';
+            $weights = array_map(fn (string $column) => ['row' => 0.55, 'serial' => 1.4][$column] ?? 1, array_combine($columns, $columns));
+            $width = fn (string $column) => round(100 * $weights[$column] / array_sum($weights), 2);
             foreach ($columns as $column) {
-                $html .= '<th><b>'.e(trans('documents.columns.'.$column)).'</b></th>';
+                $html .= '<th width="'.$width($column).'%"><b>'.e(trans('documents.columns.'.$column, [], $locale)).'</b></th>';
             }
             $html .= '</tr></thead><tbody>';
             foreach ($this->assets($document) as $row) {
                 $html .= '<tr>';
                 foreach ($columns as $column) {
-                    $html .= '<td>'.e($row[$column] ?? '').'</td>';
+                    $html .= '<td width="'.$width($column).'%"><bdi>'.e($row[$column] ?? '').'</bdi></td>';
                 }
                 $html .= '</tr>';
             }
@@ -206,11 +250,11 @@ class DocumentLayout
             $html .= $terms;
         }
         if ($config['show_notes'] && $document->notes) {
-            $html .= '<h3>'.e(trans('documents.general.notes')).'</h3><p>'.nl2br(e($document->notes)).'</p>';
+            $html .= '<h3>'.e(trans('documents.general.notes', [], $locale)).'</h3><p>'.nl2br(e($document->notes)).'</p>';
         }
         $html .= $this->signatures($document, $pdf);
         if ($config['show_provenance']) {
-            $html .= '<p style="font-size:7pt;">'.e(trans('documents.general.template')).': '.e($snapshot['name'] ?? '').' — v'.(int) $version->version.' | '.e($context['document.date_formatted'] ?? '').'</p>';
+            $html .= '<p style="font-size:7pt;">'.e(trans('documents.general.template', [], $locale)).': '.e($snapshot['name'] ?? '').' — '.$this->localizeNumbers('v'.(int) $version->version, $document).' | '.e($context['document.date_formatted'] ?? '').'</p>';
         }
 
         return $html;
@@ -222,11 +266,12 @@ class DocumentLayout
         $html = $config['heading'] ? '<h3>'.$this->text($config['heading'], $document).'</h3>' : '';
         $html .= $config['instructions'] ? '<p>'.$this->text($config['instructions'], $document).'</p>' : '';
         $signatures = $document->signatures->keyBy('role');
+        $locale = $this->locale($document);
         foreach (array_chunk($config['roles'] ?? ['employee', 'it_representative'], (int) $config['columns']) as $roles) {
             $html .= '<table class="signature-block" width="100%" cellpadding="6" nobr="true"><tr>';
             foreach ($roles as $role) {
                 $signature = $signatures[$role] ?? null;
-                $label = $config['labels'][$role] ?? ucfirst(str_replace('_', ' ', $role));
+                $label = $this->roleLabel($document, $role);
                 $html .= '<td width="'.(100 / (int) $config['columns']).'%"><b>'.e($label).'</b><br>';
                 if ($signature?->signature_filename && Storage::exists($signature->signature_filename)) {
                     $html .= $this->image(Storage::get($signature->signature_filename), $pdf, 36).'<br>';
@@ -237,13 +282,13 @@ class DocumentLayout
                     $html .= '____________________<br>';
                 }
                 if ($config['show_name']) {
-                    $html .= e(trans('general.name')).': '.e($signature?->signer_name ?? ($role === 'employee' ? ($document->data['user.name'] ?? '') : '')).'<br>';
+                    $html .= e(trans('general.name', [], $locale)).': '.e($signature?->signer_name ?? ($role === 'employee' ? ($document->data['user.name'] ?? '') : '')).'<br>';
                 }
                 if ($config['show_date']) {
-                    $html .= e(trans('general.date')).': '.e($signature?->signed_at ? $this->date($signature->signed_at, $this->headerConfig($document)) : '________________').'<br>';
+                    $html .= e(trans('general.date', [], $locale)).': '.e($signature?->signed_at ? $this->localizeNumbers($this->date($signature->signed_at, $this->headerConfig($document)), $document) : '________________').'<br>';
                 }
                 if ($signature?->method === 'printed') {
-                    $html .= '<i>'.e(trans('documents.general.printed')).'</i>';
+                    $html .= '<i>'.e(trans('documents.general.printed', [], $locale)).'</i>';
                 }
                 $html .= '</td>';
             }

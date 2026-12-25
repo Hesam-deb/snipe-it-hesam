@@ -240,6 +240,12 @@ Route::group(['middleware' => ['auth']], function () {
             ->push($maintenance->name, route('maintenances.show', $maintenance))
         );
 
+    Route::get('maintenances/{maintenance}/workshop-label', [MaintenancesController::class, 'workshopLabel'])
+        ->name('maintenances.workshop-label')
+        ->breadcrumbs(fn (Trail $trail, Maintenance $maintenance) => $trail->parent('maintenances.show', $maintenance)
+            ->push(trans('documents.workshop.print'))
+        );
+
     Route::get('maintenances/{maintenance}/edit', [MaintenancesController::class, 'edit'])
         ->name('maintenances.edit')
         ->breadcrumbs(fn (Trail $trail, Maintenance $maintenance) => $trail->parent('maintenances.show', $maintenance)

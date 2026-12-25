@@ -5,10 +5,11 @@
     $snapshot = $document->templateVersion->snapshot;
     $font = app(\App\Services\Documents\DocumentFonts::class)->webFont($header);
     $family = ['dejavusans' => 'DejaVu Sans, sans-serif', 'dejavuserif' => 'DejaVu Serif, serif', 'dejavusansmono' => 'DejaVu Sans Mono, monospace', 'custom' => 'DocumentCustom, sans-serif'][$header['font_family']] ?? 'sans-serif';
-    $rtl = in_array(substr($snapshot['language'] ?? 'en', 0, 2), ['fa', 'ar', 'he']);
+    $rtl = $layout->isRtl($document);
+    $counter = $layout->locale($document) === 'fa-IR' ? ', persian' : '';
 @endphp
 <!DOCTYPE html>
-<html lang="{{ $snapshot['language'] ?? 'en' }}" dir="{{ $rtl ? 'rtl' : 'ltr' }}">
+<html lang="{{ $layout->locale($document) }}" dir="{{ $rtl ? 'rtl' : 'ltr' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -25,7 +26,7 @@
         .document-header { font-size: {{ (float) $header['header_size'] }}pt; margin-bottom: 12px; }
         .document-body { text-align: {{ $header['alignment'] }}; overflow-wrap: anywhere; }
         .document-footer { font-size: {{ (float) $footer['font_size'] }}pt; text-align: {{ $footer['alignment'] }}; margin-top: 12px; }
-        table { width: 100%; border-collapse: collapse; } td, th { vertical-align: top; padding: 4px; }
+        table { width: 100%; border-collapse: collapse; } td, th { vertical-align: top; padding: 4px; } th { text-align: start; }
         .print-frame > thead > tr > td, .print-frame > tbody > tr > td, .print-frame > tfoot > tr > td { padding: 0; }
         table[border] { table-layout: fixed; }
         table[border] td, table[border] th { border: 1px solid #777; }
@@ -35,7 +36,7 @@
             size: {{ $snapshot['page_size'] ?? 'A4' }} {{ ($snapshot['orientation'] ?? 'P') === 'L' ? 'landscape' : 'portrait' }};
             margin: 8mm {{ (float) $header['margin_right'] }}mm 8mm {{ (float) $header['margin_left'] }}mm;
             @if ($footer['show_footer'] && $footer['show_pages'])
-            @bottom-right { content: "{{ trans('documents.custom.page') }} " counter(page) " / " counter(pages); font-size: {{ (float) $footer['font_size'] }}pt; }
+            @bottom-{{ $rtl ? 'left' : 'right' }} { content: "{{ trans('documents.custom.page', [], $layout->locale($document)) }} " counter(page{{ $counter }}) "{{ trans('documents.custom.page_separator', [], $layout->locale($document)) }}" counter(pages{{ $counter }}); font-size: {{ (float) $footer['font_size'] }}pt; }
             @endif
         }
         @media print {
@@ -52,7 +53,7 @@
     </style>
 </head>
 <body>
-    <nav class="print-tools">
+    <nav class="print-tools" lang="{{ app()->getLocale() }}" dir="{{ Helper::determineLanguageDirection() }}">
         <button id="print-document" type="button">{{ trans('documents.custom.web_print') }}</button>
         @if (!$isPreview)
             <a href="{{ route('documents.pdf', $document) }}">{{ trans('documents.general.download_pdf') }}</a>

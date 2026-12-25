@@ -11,7 +11,9 @@
 
 @push('css')
     <style>
-        .document-template-form .checkbox-inline { padding-left: 32px; margin-right: 8px; }
+        .document-template-form .checkbox-inline.checkbox-inline { display: inline-flex; align-items: center; gap: 8px; padding: 0; margin: 6px 0; margin-inline-end: 18px; }
+        .document-template-form .checkbox-inline input[type="checkbox"] { position: static; margin: 0; flex: none; }
+        .terms-preview h1 { font-size: 20px; } .terms-preview h2 { font-size: 17px; } .terms-preview h3 { font-size: 15px; }
         .document-template-form select, .document-template-form select option {
             background-color: var(--box-bg, #fff) !important;
             color: var(--color-fg, #373636) !important;
@@ -21,14 +23,15 @@
         .terms-preview { border: 1px solid #d2d6de; padding: 16px; min-height: 220px; overflow-wrap: anywhere; }
         .terms-preview table { width: 100%; border-collapse: collapse; }
         .terms-preview td, .terms-preview th { border: 1px solid #ddd; padding: 6px; }
-        .document-template-form details { margin: 20px 0; }
-        .document-template-form summary { cursor: pointer; font-weight: bold; margin-bottom: 12px; padding: 10px; background: var(--table-stripe-bg, #f5f5f5); color: var(--color-fg, #373636); }
+        .document-template-form details { margin: 8px 0; }
+        .document-template-form summary { cursor: pointer; font-weight: bold; padding: 10px; background: var(--table-stripe-bg, #f5f5f5); color: var(--color-fg, #373636); }
         .document-template-form summary::before { content: "+ "; }
+        .document-template-form details[open] > summary { margin-bottom: 12px; }
         .document-template-form details[open] > summary::before { content: "− "; }
         .placeholder-list { max-height: 440px; overflow-y: auto; }
-        .placeholder-list button { white-space: normal; text-align: left; width: 100%; margin: 3px 0; }
+        .placeholder-list button { white-space: normal; text-align: start; width: 100%; margin: 3px 0; }
         .placeholder-list code { display: block; overflow-wrap: anywhere; }
-        .document-setting input[type="checkbox"] { margin-top: 10px; }
+        .document-setting input[type="checkbox"] { margin-top: 7px; }
         .document-template-form label.document-checkbox { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
     </style>
 @endpush
@@ -111,8 +114,8 @@
                                         <button id="terms-write" type="button" class="btn btn-sm btn-primary" aria-pressed="true">{{ trans('documents.general.write') }}</button>
                                         <button id="terms-preview-button" type="button" class="btn btn-sm btn-default" aria-pressed="false" aria-controls="terms-preview">{{ trans('documents.general.preview_terms') }}</button>
                                     </div>
-                                    <textarea class="form-control placeholder-target" name="eula_body" id="eula_body" rows="14" maxlength="60000" aria-describedby="markdown-help" placeholder="{{ trans('documents.general.terms_placeholder') }}">{{ old('eula_body', $terms['eula_body']) }}</textarea>
-                                    <div id="terms-preview" class="terms-preview" role="region" aria-label="{{ trans('documents.general.preview_terms') }}" aria-live="polite" hidden></div>
+                                    <textarea dir="auto" class="form-control placeholder-target" name="eula_body" id="eula_body" rows="14" maxlength="60000" aria-describedby="markdown-help" placeholder="{{ trans('documents.general.terms_placeholder') }}">{{ old('eula_body', $terms['eula_body']) }}</textarea>
+                                    <div id="terms-preview" class="terms-preview" dir="auto" role="region" aria-label="{{ trans('documents.general.preview_terms') }}" aria-live="polite" hidden></div>
                                     <p id="markdown-help" class="help-block">{{ trans('documents.general.markdown_help') }}</p>
                                     <x-form.error name="eula_body" />
                                 </div>
@@ -121,7 +124,17 @@
                         <p class="help-block">{{ trans('documents.general.terms_snapshot_help') }}</p>
                         <details @if ($errors->hasAny(['language', 'page_size', 'orientation', 'signature_roles', 'asset_columns', 'header_config.title', 'footer_config.text'])) open @endif>
                             <summary>{{ trans('documents.general.layout_options') }}</summary>
-                        <x-form.row :label="trans('general.language')" :$item name="language" placeholder="en / fa" input_div_class="col-md-3" />
+                        @php
+                            $language = strtolower(old('language', $item->language) ?: 'en');
+                            $languages = ['en' => 'English', 'fa' => 'فارسی'];
+                            $language = isset($languages[substr($language, 0, 2)]) ? substr($language, 0, 2) : $language;
+                        @endphp
+                        <x-form.row :label="trans('general.language')" name="language" input_div_class="col-md-3">
+                            <x-slot:input>
+                                <x-input.select name="language" style="width: 100%;" :options="$languages + [$language => $language]" :selected="$language" aria-label="language" />
+                                <x-form.error name="language" />
+                            </x-slot:input>
+                        </x-form.row>
 
                         <x-form.row :label="trans('documents.general.page_size')" name="page_size" input_div_class="col-md-3">
                             <x-slot:input>
@@ -182,7 +195,7 @@
                         <x-form.row :label="trans('documents.general.asset_columns')" name="asset_columns">
                             <x-slot:input>
                                 @php $columns = old('asset_columns', $item->asset_columns ?? app(\App\Services\Documents\TemplateService::class)->defaultAssetColumns()); @endphp
-                                @foreach (['asset_tag', 'name', 'model', 'manufacturer', 'serial', 'status', 'condition'] as $column)
+                                @foreach (array_unique([...$columns, ...\App\Services\Documents\TemplateService::ASSET_COLUMNS]) as $column)
                                     <label class="checkbox-inline"><input type="checkbox" name="asset_columns[]" value="{{ $column }}" @checked(in_array($column, $columns))> {{ trans('documents.columns.'.$column) }}</label>
                                 @endforeach
                                 <x-form.error name="asset_columns" />
@@ -216,7 +229,7 @@
                                 @foreach (['employee', 'it_representative', 'manager', 'custom'] as $role)
                                     <label class="checkbox-inline">
                                         <input type="checkbox" name="signature_roles[]" value="{{ $role }}" @if (in_array($role, (array) $roles)) checked @endif>
-                                        {{ ucfirst(str_replace('_', ' ', $role)) }}
+                                        {{ trans('documents.custom.role_'.$role) }}
                                     </label>
                                 @endforeach
                             </x-slot:input>
@@ -242,7 +255,7 @@
                             <p class="help-block">{{ trans('documents.general.introduction_help') }}</p>
                         <x-form.row :label="trans('documents.general.body')" name="body" input_div_class="col-md-7">
                             <x-slot:input>
-                                <textarea class="form-control placeholder-target" name="body" id="body" rows="4">{{ old('body', $item->body) }}</textarea>
+                                <textarea dir="auto" class="form-control placeholder-target" name="body" id="body" rows="4">{{ old('body', $item->body) }}</textarea>
                                 <p class="help-block">{{ trans('documents.general.body_help') }}</p>
                                 <p class="help-block">{{ trans('documents.general.body_format_help') }}</p>
                                 <x-form.error name="body" />
