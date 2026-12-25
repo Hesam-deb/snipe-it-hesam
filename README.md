@@ -1,3 +1,21 @@
+![Unofficial Snipe-IT 8.8.7 with documents and repair labels](.github/banner.png)
+
+> [!NOTE]
+> This is an **unofficial** version of [Snipe-IT](https://github.com/grokability/snipe-it), not made or supported by Grokability.
+> Everything below the line is the original Snipe-IT README. Please report problems with the features listed here to this
+> repository, not to Snipe-IT.
+
+**What this version adds to Snipe-IT 8.8.7**
+
+- **Handover forms:** a document for what a person receives, from your own templates, in English or Persian. Print it, save it as PDF, or sign it on screen.
+- **Repair workshop labels:** record when and how a device was sent, and print a label with a design you can edit.
+- **Jira:** print both from Jira issues with [Snipe-IT for Jira Data Center](https://github.com/Hesam-deb/snipeit-jira-dc).
+
+The official Snipe-IT Docker image does not contain these features. Install from the code in this branch, and back up your database before
+switching an existing Snipe-IT to it.
+
+-----
+
 ![snipe-it-by-grok](https://github.com/grokability/snipe-it/assets/197404/b515673b-c7c8-4d9a-80f5-9fa58829a602)
 
 [![Crowdin](https://d322cqt584bo4o.cloudfront.net/snipe-it/localized.svg)](https://crowdin.com/project/snipe-it) [![Docker Pulls](https://img.shields.io/docker/pulls/snipe/snipe-it.svg)](https://hub.docker.com/r/snipe/snipe-it/)  [![Tests in MySQL](https://github.com/grokability/snipe-it/actions/workflows/tests-mysql.yml/badge.svg)](https://github.com/grokability/snipe-it/actions/workflows/tests-mysql.yml) [![All Contributors](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgrokability%2Fsnipe-it%2Fdevelop%2F.all-contributorsrc&query=%24.contributors.length&label=all%20contributors&color=orange&style=flat-square)](CONTRIBUTORS.md) [![Discord](https://badgen.net/badge/icon/discord?icon=discord&label)](https://discord.gg/yZFtShAcKk) [![Repocharts](https://repocharts.com/badge/github/grokability/snipe-it.svg)](https://repocharts.com/repo/github/grokability/snipe-it/?ref=badge)
