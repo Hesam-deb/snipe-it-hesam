@@ -4,10 +4,11 @@ namespace App\Http\Controllers\Documents;
 
 use App\Enums\ActionType;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\DocumentMarkdownPreviewRequest;
 use App\Http\Requests\DocumentTemplateRequest;
 use App\Models\Actionlog;
 use App\Models\DocumentTemplate;
+use App\Models\DocumentTemplateVersion;
+use App\Models\User;
 use App\Services\Documents\TemplateService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -25,7 +26,8 @@ class DocumentTemplatesController extends Controller
         $this->authorize('view', DocumentTemplate::class);
 
         return view('documents.templates.index')
-            ->with('templates', DocumentTemplate::with('currentVersion')->orderBy('name')->get());
+            ->with('templates', DocumentTemplate::with('currentVersion')->orderBy('name')->get())
+            ->with('service', $this->templates);
     }
 
     public function create(): View
@@ -39,13 +41,9 @@ class DocumentTemplatesController extends Controller
     {
         $this->authorize('create', DocumentTemplate::class);
 
-        $validated = $request->validated();
-        $validated['signature_config'] = $this->rolesFromRequest($request);
+        $template = $this->templates->create($this->validated($request), $request->user());
 
-        $template = $this->templates->create($validated, $request->user());
-
-        return redirect()->route('documents.templates.show', $template)
-            ->with('success', trans('documents.general.template_created'));
+        return $this->saved($request, $template, 'template_created');
     }
 
     public function show(DocumentTemplate $template): View
@@ -54,12 +52,27 @@ class DocumentTemplatesController extends Controller
 
         return view('documents.templates.show')
             ->with('item', $template)
-            ->with('versions', $template->versions()->orderByDesc('version')->get());
+            ->with('changed', $this->templates->hasUnpublishedChanges($template))
+            ->with('versions', $template->versions()->with('publishedBy')->orderByDesc('version')->get());
     }
 
     public function preview(Request $request, DocumentTemplate $template): \Illuminate\Http\Response|View
     {
         $this->authorize('view', DocumentTemplate::class);
+        $document = $this->sampleDocument($template);
+
+        if ($request->boolean('web')) {
+            return view('documents.print', ['document' => $document, 'isPreview' => true]);
+        }
+
+        return response(app(\App\Services\Documents\PdfService::class)->generate($document), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="template-preview.pdf"',
+        ]);
+    }
+
+    private function sampleDocument(DocumentTemplate $template): \App\Models\Document
+    {
         $terms = $this->templates->terms($template);
         $version = new \App\Models\DocumentTemplateVersion([
             'snapshot' => $this->templates->snapshot($template),
@@ -86,49 +99,77 @@ class DocumentTemplatesController extends Controller
             new \App\Models\DocumentItem(['asset_tag' => 'ASSET-001', 'name' => trans('documents.general.sample_asset'), 'model_name' => 'Model 1', 'serial' => 'SN-001']),
         ]));
 
-        if ($request->boolean('web')) {
-            return view('documents.print', ['document' => $document, 'isPreview' => true]);
-        }
-
-        return response(app(\App\Services\Documents\PdfService::class)->generate($document), 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="template-preview.pdf"',
-        ]);
+        return $document;
     }
 
-    public function markdownPreview(DocumentMarkdownPreviewRequest $request): \Illuminate\Http\JsonResponse
+    /**
+     * The document as it would print with the unsaved form values.
+     */
+    public function draftPreview(DocumentTemplateRequest $request, ?DocumentTemplate $template = null): View
     {
-        $validated = $request->validated();
+        $draft = $this->templates->draft($template ?? new DocumentTemplate, $this->validated($request));
+        $upload = $request->file('custom_font');
 
-        return response()->json(['html' => $this->templates->renderTerms($validated['text'] ?? '', $validated['format'], \App\Services\Documents\PlaceholderRegistry::sampleContext($validated['header_config'] ?? []), \App\Services\Documents\PlaceholderRegistry::sampleAssets())]);
+        return view('documents.print', [
+            'document' => $this->sampleDocument($draft),
+            'isPreview' => true,
+            'uploadedFont' => $upload && $request->input('header_config.font_family') === 'custom' ? base64_encode($upload->getContent()) : null,
+        ]);
     }
 
     public function edit(DocumentTemplate $template): View
     {
         $this->authorize('update', DocumentTemplate::class);
 
-        return view('documents.templates.edit')->with('item', $template);
+        return view('documents.templates.edit')
+            ->with('item', $template)
+            ->with('changed', $this->templates->hasUnpublishedChanges($template));
     }
 
     public function update(DocumentTemplateRequest $request, DocumentTemplate $template): RedirectResponse
     {
         $this->authorize('update', DocumentTemplate::class);
 
-        $validated = $request->validated();
-        $validated['signature_config'] = $this->rolesFromRequest($request);
+        $this->templates->update($template, $this->validated($request), $request->user());
 
-        $this->templates->update($template, $validated, $request->user());
-
-        return redirect()->route('documents.templates.show', $template)
-            ->with('success', trans('documents.general.template_updated'));
+        return $this->saved($request, $template, 'template_updated');
     }
 
     /**
-     * Map the checkbox row (signature_roles[]) into the signature_config shape.
+     * The validated form, with the checkbox row (signature_roles[]) mapped into the signature_config shape.
      */
-    private function rolesFromRequest(DocumentTemplateRequest $request): array
+    private function validated(DocumentTemplateRequest $request): array
     {
-        return array_merge($request->validated('signature_config', []), ['roles' => $request->input('signature_roles', ['employee', 'it_representative'])]);
+        $validated = $request->validated();
+        $validated['signature_config'] = array_merge($validated['signature_config'] ?? [], ['roles' => $request->input('signature_roles', ['employee', 'it_representative'])]);
+
+        return $validated;
+    }
+
+    private function saved(DocumentTemplateRequest $request, DocumentTemplate $template, string $message): RedirectResponse
+    {
+        $canEdit = $request->user()->can('update', DocumentTemplate::class);
+        $text = trans('documents.general.'.$message);
+        if ($canEdit && $request->boolean('publish')) {
+            $version = $this->publishTerms($template, $this->templates->terms($template), $request->user());
+            $text = trans('documents.general.version_published')." (v{$version->version})";
+        }
+
+        return redirect()->route($canEdit ? 'documents.templates.edit' : 'documents.templates.show', $template)->with('success', $text);
+    }
+
+    private function publishTerms(DocumentTemplate $template, array $terms, User $user): DocumentTemplateVersion
+    {
+        $version = $this->templates->publishVersion($template, $terms, $user);
+
+        $log = new Actionlog;
+        $log->item_type = DocumentTemplate::class;
+        $log->item_id = $template->id;
+        $log->created_by = $user->id;
+        $log->note = "Template '{$template->name}' published as v{$version->version}.";
+        $log->logaction(ActionType::Update);
+
+        return $version;
     }
 
     /**
@@ -147,14 +188,7 @@ class DocumentTemplatesController extends Controller
             'eula_format' => ['required', 'in:plain,markdown'],
         ]);
 
-        $version = $this->templates->publishVersion($template, $validated, $request->user());
-
-        $log = new Actionlog;
-        $log->item_type = DocumentTemplate::class;
-        $log->item_id = $template->id;
-        $log->created_by = $request->user()->id;
-        $log->note = "Template '{$template->name}' published as v{$version->version}.";
-        $log->logaction(ActionType::Update);
+        $version = $this->publishTerms($template, $validated, $request->user());
 
         return redirect()->route('documents.templates.show', $template)
             ->with('success', trans('documents.general.version_published')." (v{$version->version})");

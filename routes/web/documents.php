@@ -80,8 +80,8 @@ Route::group(['middleware' => ['auth']], function () {
             ->push(trans('documents.general.create_template'))
         );
 
-    Route::post('document-templates/markdown-preview', [DocumentTemplatesController::class, 'markdownPreview'])
-        ->name('documents.templates.markdown-preview');
+    Route::post('document-template-preview/{template?}', [DocumentTemplatesController::class, 'draftPreview'])
+        ->name('documents.templates.draft-preview');
 
     Route::post('document-templates', [DocumentTemplatesController::class, 'store'])
         ->name('documents.templates.store');

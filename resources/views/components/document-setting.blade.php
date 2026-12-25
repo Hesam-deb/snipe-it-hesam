@@ -4,13 +4,13 @@
     $id = $section.'_'.$field;
     $value = old($path, $item->{$section}[$field] ?? $default);
 @endphp
-<div class="form-group document-setting">
-    <label class="col-md-4 control-label" for="{{ $id }}">{{ trans('documents.custom.'.$field) }}</label>
-    <div class="col-md-8">
-        @if ($type === 'checkbox')
-            <input type="hidden" name="{{ $section }}[{{ $field }}]" value="0">
-            <input id="{{ $id }}" type="checkbox" name="{{ $section }}[{{ $field }}]" value="1" @checked($value)>
-        @elseif ($type === 'select')
+<div class="form-group">
+    @if ($type === 'checkbox')
+        <input type="hidden" name="{{ $section }}[{{ $field }}]" value="0">
+        <label class="document-checkbox"><input id="{{ $id }}" type="checkbox" name="{{ $section }}[{{ $field }}]" value="1" @checked($value)> {{ trans('documents.custom.'.$field) }}</label>
+    @else
+        <label for="{{ $id }}">{{ trans('documents.custom.'.$field) }}</label>
+        @if ($type === 'select')
             <select class="form-control" id="{{ $id }}" name="{{ $section }}[{{ $field }}]">
                 @foreach ($options as $key => $label)<option value="{{ $key }}" @selected((string) $value === (string) $key)>{{ $label }}</option>@endforeach
             </select>
@@ -19,6 +19,6 @@
         @else
             <input class="form-control {{ $type === 'text' ? 'placeholder-target' : '' }}" id="{{ $id }}" name="{{ $section }}[{{ $field }}]" type="{{ $type }}" value="{{ $value }}" @if ($type === 'number') min="{{ $min }}" max="{{ $max }}" step="{{ $step }}" @else maxlength="{{ $max ?? 191 }}" @endif>
         @endif
-        <x-form.error :name="$path" />
-    </div>
+    @endif
+    <x-form.error :name="$path" />
 </div>

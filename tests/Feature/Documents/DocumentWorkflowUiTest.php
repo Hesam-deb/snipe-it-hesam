@@ -53,7 +53,7 @@ class DocumentWorkflowUiTest extends TestCase
             ->assertDontSee('name="asset_ids[]"', false);
         app(TemplateService::class)->publishVersion($this->template, [], $this->admin);
         $this->get(route('documents.create'))->assertOk()
-            ->assertSee(trans('documents.general.all_assigned'))->assertSee(route('documents.print'));
+            ->assertSee('name="asset_source" value="all"', false);
         $this->actingAs($this->employee)->get(route('documents.create'))->assertForbidden();
     }
 
@@ -70,6 +70,28 @@ class DocumentWorkflowUiTest extends TestCase
         $this->template->update(['active' => false]);
         $this->post(route('documents.store'), $input)->assertSessionHas('error');
         $this->assertDatabaseCount('documents', 1);
+    }
+
+    public function test_creation_can_cover_everything_assigned_to_the_employee(): void
+    {
+        app(TemplateService::class)->publishVersion($this->template, [], $this->admin);
+        $input = ['document_template_id' => $this->template->id, 'assigned_to_id' => $this->employee->id, 'asset_source' => 'all'];
+        $this->actingAs($this->admin)->post(route('documents.store'), $input)->assertSessionHas('error', trans('documents.general.no_print_assets'));
+        $assets = Asset::factory()->count(2)->assignedToUser($this->employee)->create();
+        $other = Asset::factory()->create();
+        $this->post(route('documents.store'), $input + ['asset_ids' => [$other->id]])->assertSessionHasNoErrors();
+        $this->assertEqualsCanonicalizing($assets->pluck('id')->all(), Document::sole()->items->pluck('item_id')->all());
+        $this->post(route('documents.store'), ['asset_source' => 'selected'] + $input)->assertSessionHasErrors('asset_ids');
+    }
+
+    public function test_history_groups_documents_that_need_a_signature(): void
+    {
+        $open = $this->document();
+        $cancelled = $this->document();
+        app(DocumentService::class)->cancel($cancelled, $this->admin, 'Mistake');
+        $this->actingAs($this->admin)->get(route('documents.index', ['status' => 'open']))->assertOk()
+            ->assertSee($open->number)->assertDontSee($cancelled->number)
+            ->assertViewHas('counts', ['all' => 2, 'needs_signature' => 1, 'signed' => 0, 'cancelled' => 1]);
     }
 
     public function test_template_preview_is_authorized_and_does_not_create_records(): void
@@ -95,7 +117,8 @@ class DocumentWorkflowUiTest extends TestCase
     {
         $this->document();
         $this->actingAs($this->admin)->get(route('documents.templates.show', $this->template))->assertOk()
-            ->assertSee('Please return all equipment.')->assertSee(route('documents.templates.preview', $this->template));
+            ->assertSee(route('documents.templates.preview', $this->template));
+        $this->get(route('documents.templates.preview', ['template' => $this->template, 'web' => 1]))->assertSee('Please return all equipment.');
         $this->post(route('documents.templates.publish', $this->template), ['eula_version' => str_repeat('x', 41)])
             ->assertSessionHasErrors('eula_version');
     }

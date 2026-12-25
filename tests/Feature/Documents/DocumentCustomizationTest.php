@@ -46,7 +46,7 @@ class DocumentCustomizationTest extends TestCase
         $template = DocumentTemplate::sole();
         $this->assertSame('Department approver', $template->signature_config['labels']['manager']);
         $this->assertSame('jalali', $template->header_config['date_calendar']);
-        $edit = $this->get(route('documents.templates.edit', $template))->assertOk()->assertSee('Placeholder guide')->assertSee('signature_config[labels][employee]', false);
+        $edit = $this->get(route('documents.templates.edit', $template))->assertOk()->assertSee(trans('documents.custom.insert_field'))->assertSee('signature_config[labels][employee]', false);
         $preview = $this->get(route('documents.templates.preview', ['template' => $template, 'web' => 1]))->assertOk()
             ->assertSee('Sample employee')->assertDontSee('{{user.name}}')->assertSee('Equipment recipient');
         $this->get(route('documents.templates.preview', $template))->assertOk()->assertHeader('Content-Type', 'application/pdf');
@@ -94,7 +94,6 @@ class DocumentCustomizationTest extends TestCase
         $this->assertStringContainsString('&lt;script&gt;', $html);
         $this->assertStringContainsString('**Admin**', $html);
         $this->assertStringContainsString('{{company.name}}', $html);
-        $this->postJson(route('documents.templates.markdown-preview'), ['text' => '**{{user.name}}**', 'format' => 'markdown'])->assertOk()->assertJsonPath('html', '<p><strong>'.trans('documents.general.sample_employee').'</strong></p>');
     }
 
     public function test_farsi_documents_use_farsi_labels_direction_and_dates_whatever_the_viewer_locale(): void
@@ -157,10 +156,8 @@ class DocumentCustomizationTest extends TestCase
         $this->post(route('documents.templates.update', $template), array_merge($this->input(), [
             'layout_submitted' => 1, 'signature_roles' => [], 'asset_columns' => [],
         ]))->assertSessionHasErrors(['signature_roles', 'asset_columns']);
-        $this->postJson(route('documents.templates.markdown-preview'), [
-            'text' => '{{document.date_formatted}}', 'format' => 'plain',
-            'header_config' => ['date_calendar' => 'jalali', 'date_format' => 'd/m/Y'],
-        ])->assertOk()->assertJsonPath('html', \App\Support\Jalali\Jalali::format(now(), 'd/m/Y'));
+        $this->post(route('documents.templates.draft-preview'), $this->input(['eula_body' => 'On {{document.date_formatted}}.']))->assertOk()
+            ->assertSee('On '.\App\Support\Jalali\Jalali::format(now(), 'd/m/Y'));
     }
 
     public function test_uploaded_font_is_embedded_and_preserved_for_published_versions(): void
@@ -170,6 +167,10 @@ class DocumentCustomizationTest extends TestCase
         $template = DocumentTemplate::sole();
         $directory = app(DocumentFonts::class)->directory($template->header_config);
         $this->assertNotNull($directory);
+        $files = Storage::allFiles();
+        $draftFont = UploadedFile::fake()->createWithContent('Draft.ttf', 'draft font');
+        $this->post(route('documents.templates.draft-preview', $template), $this->input(['header_config' => ['font_family' => 'custom'], 'custom_font' => $draftFont]))->assertOk()->assertSee(base64_encode('draft font'), false);
+        $this->assertSame($files, Storage::allFiles());
         $version = app(TemplateService::class)->publishVersion($template, [], $this->admin);
         $fontPdf = $this->get(route('documents.templates.preview', $template))->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->assertStringContainsString('/FontFile2', $fontPdf->getContent());

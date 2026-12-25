@@ -33,6 +33,9 @@ class Document extends Model
         self::STATUS_CANCELLED,
     ];
 
+    /** Waiting for one or more signatures. */
+    public const OPEN_STATUSES = [self::STATUS_GENERATED, self::STATUS_PENDING_SIGNATURE, self::STATUS_PARTIALLY_SIGNED];
+
     // Legal state transitions (spec §8). Signing may start straight from
     // generated (markPendingSignature is the explicit "sent out" step).
     public const TRANSITIONS = [

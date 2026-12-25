@@ -27,7 +27,7 @@ class DocumentsController extends Controller
     {
         $this->authorize('view', Document::class);
 
-        $query = Document::with(['assignedTo', 'templateVersion.template'])->withCount('items');
+        $query = Document::with(['assignedTo', 'templateVersion', 'items', 'signatures']);
         if ($search = trim((string) $request->input('search', ''))) {
             $query->where(function ($query) use ($search) {
                 $query->where('number', 'like', '%'.$search.'%')
@@ -35,11 +35,19 @@ class DocumentsController extends Controller
                         ->orWhere('last_name', 'like', '%'.$search.'%'));
             });
         }
-        if (in_array($request->input('status'), Document::STATUSES, true)) {
+        $totals = (clone $query)->setEagerLoads([])->select('status')->selectRaw('count(*) as total')->groupBy('status')->pluck('total', 'status');
+        if ($request->input('status') === 'open') {
+            $query->whereIn('status', Document::OPEN_STATUSES);
+        } elseif (in_array($request->input('status'), Document::STATUSES, true)) {
             $query->where('status', $request->input('status'));
         }
 
-        return view('documents.index')->with('documents', $query->orderByDesc('id')->paginate(25)->withQueryString());
+        return view('documents.index')->with('counts', [
+            'all' => $totals->sum(),
+            'needs_signature' => $totals->only(Document::OPEN_STATUSES)->sum(),
+            'signed' => $totals->get(Document::STATUS_SIGNED, 0),
+            'cancelled' => $totals->get(Document::STATUS_CANCELLED, 0),
+        ])->with('documents', $query->orderByDesc('id')->paginate(25)->withQueryString());
     }
 
     public function create(): View
@@ -61,8 +69,9 @@ class DocumentsController extends Controller
         $validated = $request->validate([
             'document_template_id' => ['required', 'integer', 'exists:document_templates,id'],
             'assigned_to_id' => ['required', 'integer', 'exists:users,id'],
-            'asset_ids' => ['required', 'array', 'min:1'],
-            'asset_ids.*' => ['integer', 'exists:assets,id'],
+            'asset_source' => ['nullable', 'in:all,selected'],
+            'asset_ids' => ['exclude_if:asset_source,all', 'required', 'array', 'min:1'],
+            'asset_ids.*' => ['exclude_if:asset_source,all', 'integer', 'exists:assets,id'],
             'notes' => ['nullable', 'string', 'max:65535'],
         ]);
 
@@ -78,7 +87,12 @@ class DocumentsController extends Controller
 
         $assignee = \App\Models\User::findOrFail($validated['assigned_to_id']);
         app(\App\Services\Documents\DocumentPrintService::class)->authorizeUser($assignee);
-        $assets = Asset::whereIn('id', $validated['asset_ids'])->get();
+        $assets = $request->input('asset_source') === 'all'
+            ? $assignee->assets()->limit(101)->get()
+            : Asset::whereIn('id', $validated['asset_ids'])->get();
+        if ($assets->isEmpty() || $assets->count() > 100) {
+            return redirect()->back()->withInput()->with('error', trans($assets->isEmpty() ? 'documents.general.no_print_assets' : 'documents.general.print_asset_limit'));
+        }
         foreach ($assets as $asset) {
             $this->authorize('view', $asset);
         }

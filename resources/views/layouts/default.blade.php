@@ -781,8 +781,29 @@
                             </li>
                         @endcan
 
-                        @if (Gate::allows('reports.view') || Gate::allows('view', \App\Models\Document::class) || Gate::allows('view', \App\Models\DocumentTemplate::class))
-                            <li class="treeview{{ (request()->is('reports*', 'documents*', 'document-templates*') ? ' active' : '') }}">
+                        @if (Gate::allows('view', \App\Models\Document::class) || Gate::allows('view', \App\Models\DocumentTemplate::class))
+                            <li class="treeview{{ (request()->is('documents*', 'document-templates*', 'workshop-label*') ? ' active' : '') }}">
+                                <a href="#" class="dropdown-toggle">
+                                    <i class="fa-solid fa-file-signature fa-fw" aria-hidden="true"></i>
+                                    <span>{{ trans('documents.general.documents') }}</span>
+                                    <x-icon type="angle-left" class="pull-right"/>
+                                </a>
+                                <ul class="treeview-menu">
+                                    @can('view', \App\Models\Document::class)
+                                        <li @class(['active' => request()->is('documents*')])><a href="{{ route('documents.index') }}">{{ trans('documents.general.all_documents') }}</a></li>
+                                    @endcan
+                                    @can('view', \App\Models\DocumentTemplate::class)
+                                        <li @class(['active' => request()->is('document-templates*')])><a href="{{ route('documents.templates.index') }}">{{ trans('documents.general.templates') }}</a></li>
+                                    @endcan
+                                    @can('update', \App\Models\DocumentTemplate::class)
+                                        <li @class(['active' => request()->is('workshop-label*')])><a href="{{ route('documents.workshop-label.edit') }}">{{ trans('documents.workshop.design.heading') }}</a></li>
+                                    @endcan
+                                </ul>
+                            </li>
+                        @endif
+
+                        @if (Gate::allows('reports.view'))
+                            <li class="treeview{{ (request()->is('reports*') ? ' active' : '') }}">
 
                                 <a href="#" class="dropdown-toggle">
                                     <x-icon type="reports" class="fa-fw" />
@@ -791,12 +812,6 @@
                                 </a>
 
                                 <ul class="treeview-menu">
-                                    @can('view', \App\Models\Document::class)
-                                        <li @class(['active' => request()->is('documents*')])><a href="{{ route('documents.index') }}">{{ trans('documents.general.documents') }}</a></li>
-                                    @endcan
-                                    @can('view', \App\Models\DocumentTemplate::class)
-                                        <li @class(['active' => request()->is('document-templates*')])><a href="{{ route('documents.templates.index') }}">{{ trans('documents.general.templates') }}</a></li>
-                                    @endcan
                                     @can('reports.view')
                                     <li {!! (request()->is('reports') ? ' class="active" aria-current="page"' : '') !!}>
                                         <a href="{{ route('reports.index') }}">

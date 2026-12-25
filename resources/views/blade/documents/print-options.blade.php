@@ -46,8 +46,8 @@
             @foreach ($printHistory as $printDocument)
                 <tr>
                     <td><a href="{{ route('documents.show', $printDocument) }}">{{ $printDocument->number }}</a></td>
-                    <td>{{ ucfirst($printDocument->type) }}</td>
-                    <td>{{ str_replace('_', ' ', $printDocument->status) }}</td>
+                    <td>{{ trans('documents.types.'.$printDocument->type) }}</td>
+                    <td><x-document-status :status="$printDocument->status" /></td>
                     <td>{{ $printDocument->templateVersion?->snapshotField('name') }} — v{{ $printDocument->templateVersion?->version }}</td>
                     <td>{{ $printDocument->signed_at }}</td>
                     <td class="hidden-print">

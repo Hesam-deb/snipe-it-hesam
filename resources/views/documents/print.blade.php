@@ -3,7 +3,7 @@
     $header = $layout->headerConfig($document);
     $footer = $layout->footerConfig($document);
     $snapshot = $document->templateVersion->snapshot;
-    $font = app(\App\Services\Documents\DocumentFonts::class)->webFont($header);
+    $font = $uploadedFont ?? app(\App\Services\Documents\DocumentFonts::class)->webFont($header);
     $family = ['dejavusans' => 'DejaVu Sans, sans-serif', 'dejavuserif' => 'DejaVu Serif, serif', 'dejavusansmono' => 'DejaVu Sans Mono, monospace', 'custom' => 'DocumentCustom, sans-serif'][$header['font_family']] ?? 'sans-serif';
     $rtl = $layout->isRtl($document);
     $counter = $layout->locale($document) === 'fa-IR' ? ', persian' : '';

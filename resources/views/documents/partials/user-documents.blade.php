@@ -24,9 +24,9 @@
                 @endphp
                 <tr>
                     <td><a href="{{ route('documents.show', $document) }}">{{ $document->number }}</a></td>
-                    <td>{{ ucfirst($document->type) }}</td>
-                    <td>{{ str_replace('_', ' ', ucfirst($document->status)) }}</td>
-                    <td>{{ count($progress['obtained']) }} / {{ count($progress['required']) }}</td>
+                    <td>{{ trans('documents.types.'.$document->type) }}</td>
+                    <td><x-document-status :status="$document->status" /></td>
+                    <td><bdi dir="ltr">{{ count($progress['obtained']) }} / {{ count($progress['required']) }}</bdi></td>
                     <td>{{ $document->created_at }}</td>
                 </tr>
             @empty

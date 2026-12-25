@@ -40,13 +40,13 @@ class DocumentTermsTest extends TestCase
         if ($directory = getenv('DOCUMENT_UI_ARTIFACTS')) {
             file_put_contents($directory.'/terms-edit.html', $this->get(route('documents.templates.edit', $template))->assertOk()->getContent());
             file_put_contents($directory.'/terms-show.html', $this->get(route('documents.templates.show', $template))->assertOk()->getContent());
-            file_put_contents($directory.'/terms-preview.json', $this->postJson(route('documents.templates.markdown-preview'), ['text' => $this->input()['eula_body'], 'format' => 'markdown'])->assertOk()->getContent());
             file_put_contents($directory.'/terms.pdf', $this->get(route('documents.templates.preview', $template))->assertOk()->getContent());
         }
         $this->assertSame('', $template->body);
         $this->assertSame($this->input()['eula_body'], $template->eula_config['eula_body']);
         $this->assertDatabaseCount('document_template_versions', 0);
-        $this->get(route('documents.templates.show', $template))->assertOk()->assertSee('<h2>Care</h2>', false);
+        $this->get(route('documents.templates.show', $template))->assertOk();
+        $this->get(route('documents.templates.preview', ['template' => $template, 'web' => 1]))->assertOk()->assertSee('<h2>Care</h2>', false);
         $this->get(route('documents.templates.preview', $template))->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->assertDatabaseCount('document_template_versions', 0);
         $this->post(route('documents.templates.publish', $template))->assertSessionHasNoErrors()->assertRedirect();
@@ -85,27 +85,46 @@ class DocumentTermsTest extends TestCase
         $this->assertDatabaseCount('document_templates', 1);
     }
 
-    public function test_markdown_preview_renders_supported_formatting_without_active_content(): void
+    public function test_draft_preview_renders_supported_formatting_without_active_content(): void
     {
         $markdown = "## Care\n\n**Bold** and *italic*.\n\n1. Return equipment\n\n> Notice\n\n<script>alert(1)</script>\n\n![Image](https://example.com/pixel.png)\n\n[Link](javascript:alert(1))";
-        $response = $this->postJson(route('documents.templates.markdown-preview'), ['text' => $markdown, 'format' => 'markdown'])->assertOk();
-        $html = $response->json('html');
+        $html = $this->post(route('documents.templates.draft-preview'), $this->input(['eula_body' => $markdown]))->assertOk()->getContent();
         foreach (['<h2>Care</h2>', '<strong>Bold</strong>', '<em>italic</em>', '<ol>', '<blockquote>'] as $fragment) {
             $this->assertStringContainsString($fragment, $html);
         }
-        foreach (['<script', '<img', 'href=', 'src=', '<iframe', '<tcpdf'] as $fragment) {
+        foreach (['<script>alert', 'pixel.png"', 'href="javascript', '<iframe', '<tcpdf'] as $fragment) {
             $this->assertStringNotContainsString($fragment, $html);
         }
         $this->assertDatabaseCount('document_templates', 0);
     }
 
-    public function test_markdown_preview_requires_template_editor_permission_and_validates_size(): void
+    public function test_draft_preview_requires_template_editor_permission_and_saves_nothing(): void
     {
-        $this->postJson(route('documents.templates.markdown-preview'), ['text' => str_repeat('x', 60001), 'format' => 'markdown'])->assertOk()->assertJsonPath('status', 'error')->assertJsonStructure(['messages' => ['text']]);
-        $this->actingAs(User::factory()->create())->postJson(route('documents.templates.markdown-preview'), ['text' => 'x', 'format' => 'markdown'])->assertForbidden();
-        $this->actingAs(User::factory()->create(['permissions' => '{"document_templates.create":"1"}']))
-            ->postJson(route('documents.templates.markdown-preview'), ['text' => '**Care**', 'format' => 'markdown'])
-            ->assertOk()->assertJsonPath('html', '<p><strong>Care</strong></p>');
+        $this->postJson(route('documents.templates.draft-preview'), $this->input(['eula_body' => str_repeat('x', 60001)]))->assertOk()->assertJsonPath('status', 'error')->assertJsonStructure(['messages' => ['eula_body']]);
+        $this->post(route('documents.templates.store'), $this->input());
+        $template = DocumentTemplate::sole();
+        $this->post(route('documents.templates.draft-preview', $template), $this->input(['eula_body' => 'Unsaved words']))->assertOk()->assertSee('Unsaved words');
+        $this->assertSame($this->input()['eula_body'], $template->fresh()->eula_config['eula_body']);
+        $creator = User::factory()->create(['permissions' => '{"document_templates.create":"1"}']);
+        $this->actingAs($creator)->post(route('documents.templates.draft-preview'), $this->input())->assertOk();
+        $this->post(route('documents.templates.draft-preview', $template), $this->input())->assertForbidden();
+        $this->post(route('documents.templates.store'), $this->input(['name' => 'By creator', 'publish' => '1']))->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('document_template_versions', 0);
+    }
+
+    public function test_save_and_publish_and_unpublished_changes(): void
+    {
+        $service = app(TemplateService::class);
+        $this->post(route('documents.templates.store'), $this->input(['publish' => '1']))->assertSessionHasNoErrors();
+        $template = DocumentTemplate::sole();
+        $this->assertSame(1, DocumentTemplateVersion::sole()->version);
+        $this->assertFalse($service->hasUnpublishedChanges($template->fresh()));
+        $this->post(route('documents.templates.update', $template), $this->input(['eula_body' => 'New words']));
+        $this->assertTrue($service->hasUnpublishedChanges($template->fresh()));
+        $this->get(route('documents.templates.index'))->assertOk()->assertSee(trans('documents.general.unpublished_changes'));
+        $this->post(route('documents.templates.update', $template), $this->input(['eula_body' => 'New words', 'publish' => '1']));
+        $this->assertFalse($service->hasUnpublishedChanges($template->fresh()));
+        $this->assertDatabaseHas('document_template_versions', ['version' => 2, 'eula_body' => 'New words']);
     }
 
     public function test_legacy_published_terms_remain_plain_text_and_populate_the_editor(): void
@@ -123,5 +142,11 @@ class DocumentTermsTest extends TestCase
         $this->assertSame("**Literal asterisks**<br />\nSecond line", $service->renderTerms($version->eula_body, $version->snapshotField('eula_format', 'plain')));
         $this->get(route('documents.templates.edit', $template))->assertOk()->assertSee('**Literal asterisks**')->assertSee('Existing cover note.');
         $this->assertNull($template->fresh()->eula_config);
+        DocumentTemplateVersion::create([
+            'document_template_id' => $template->id, 'version' => 2,
+            'snapshot' => array_diff_key($service->snapshot($template), ['eula_format' => 0]),
+            'eula_enabled' => true, 'eula_title' => 'Legacy terms', 'eula_body' => 'Old', 'eula_version' => 'old',
+        ]);
+        $this->assertFalse($service->hasUnpublishedChanges($template->fresh()));
     }
 }

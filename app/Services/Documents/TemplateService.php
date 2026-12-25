@@ -66,6 +66,28 @@ class TemplateService
     }
 
     /**
+     * The template as the form describes it, without saving or storing anything.
+     */
+    public function draft(DocumentTemplate $template, array $data): DocumentTemplate
+    {
+        $this->fill($template, $data, false);
+
+        return $template;
+    }
+
+    public function hasUnpublishedChanges(DocumentTemplate $template): bool
+    {
+        $version = $template->currentVersion;
+        if (! $version) {
+            return true;
+        }
+        $published = ['eula_format' => $version->snapshotField('eula_format', 'plain')] + $version->only(['eula_enabled', 'eula_title', 'eula_body', 'eula_version']);
+
+        // Loose on purpose: key order and "1" against 1 are not changes. Old versions have no eula_format.
+        return $this->terms($template) != $published || $this->snapshot($template) != $version->snapshot + ['eula_format' => 'plain'];
+    }
+
+    /**
      * Publish the current working copy as a new immutable version.
      */
     public function publishVersion(DocumentTemplate $template, array $eula, User $actor): DocumentTemplateVersion
@@ -128,7 +150,7 @@ class TemplateService
         ]);
     }
 
-    private function fill(DocumentTemplate $template, array $data): void
+    private function fill(DocumentTemplate $template, array $data, bool $storeFont = true): void
     {
         $template->name = $data['name'];
         $template->type = $data['type'];
@@ -141,7 +163,7 @@ class TemplateService
             $header['custom_font'] = $font;
         }
         if (! empty($data['custom_font'])) {
-            $header['custom_font'] = app(DocumentFonts::class)->store($data['custom_font']);
+            $header['custom_font'] = $storeFont ? app(DocumentFonts::class)->store($data['custom_font']) : ['name' => $data['custom_font']->getClientOriginalName()];
         }
         if (($header['font_family'] ?? '') === 'custom' && empty($header['custom_font'])) {
             throw \Illuminate\Validation\ValidationException::withMessages(['custom_font' => trans('documents.custom.font_required')]);

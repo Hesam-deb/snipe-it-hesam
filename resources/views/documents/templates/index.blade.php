@@ -5,54 +5,47 @@
     @parent
 @stop
 
-@section('content')
+@section('header_right')
+    @can('create', \App\Models\DocumentTemplate::class)
+        <a href="{{ route('documents.templates.create') }}" class="btn btn-theme"><x-icon type="plus" /> {{ trans('documents.general.create_template') }}</a>
+    @endcan
+@stop
 
-    <div class="row">
-        <div class="col-md-12">
-            <div class="box box-default">
-                <div class="box-header with-border">
-                    <h3 class="box-title">{{ trans('documents.general.templates') }}</h3>
-                    <div class="box-tools pull-right">
-                        @can('update', \App\Models\DocumentTemplate::class)
-                            <a href="{{ route('documents.workshop-label.edit') }}" class="btn btn-sm btn-default">{{ trans('documents.workshop.design.heading') }}</a>
-                        @endcan
-                        @can('create', \App\Models\DocumentTemplate::class)
-                            <a href="{{ route('documents.templates.create') }}" class="btn btn-sm btn-theme">
-                                <x-icon type="plus" /> {{ trans('documents.general.create_template') }}</a>
-                        @endcan
-                    </div>
-                </div>
-                <div class="box-body">
-                    @if (count($templates) > 0)
-                        <table class="table table-hover">
-                            <thead>
+@section('content')
+    <div class="box box-default">
+        <div class="box-body">
+            @if ($templates->isNotEmpty())
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>{{ trans('general.name') }}</th>
+                                <th>{{ trans('documents.general.status') }}</th>
+                                <th>{{ trans('documents.general.type') }}</th>
+                                <th>{{ trans('general.language') }}</th>
+                                <th><span class="sr-only">{{ trans('general.action') }}</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($templates as $template)
                                 <tr>
-                                    <th>{{ trans('general.name') }}</th>
-                                    <th>{{ trans('documents.general.type') }}</th>
-                                    <th>{{ trans('documents.general.version') }}</th>
-                                    <th>{{ trans('general.language') }}</th>
-                                    <th>{{ trans('documents.general.active') }}</th>
+                                    <td><a href="{{ route('documents.templates.show', $template) }}"><strong>{{ $template->name }}</strong></a></td>
+                                    <td><x-document-template-status :item="$template" :changed="$service->hasUnpublishedChanges($template)" /></td>
+                                    <td>{{ trans('documents.types.'.$template->type) }}</td>
+                                    <td>{{ ['en' => 'English', 'fa' => 'فارسی'][strtolower($template->language)] ?? $template->language }}</td>
+                                    <td class="text-right">
+                                        @can('update', $template)
+                                            <a href="{{ route('documents.templates.edit', $template) }}" class="btn btn-sm btn-warning"><x-icon type="edit" /> {{ trans('button.edit') }}</a>
+                                        @endcan
+                                    </td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($templates as $template)
-                                    <tr>
-                                        <td><a href="{{ route('documents.templates.show', $template) }}">{{ $template->name }}</a></td>
-                                        <td>{{ ucfirst($template->type) }}</td>
-                                        <td>@if ($template->currentVersion) v{{ $template->currentVersion->version }} @else — @endif</td>
-                                        <td>{{ $template->language }}</td>
-                                        <td>
-                                            <label class="label label-{{ $template->active ? 'success' : 'default' }}">{{ $template->active ? trans('general.yes') : trans('general.no') }}</label>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    @else
-                        <p>{{ trans('documents.general.no_templates') }}</p>
-                    @endif
+                            @endforeach
+                        </tbody>
+                    </table>
                 </div>
-            </div>
+            @else
+                <p>{{ trans('documents.general.no_templates') }}</p>
+            @endif
         </div>
     </div>
 @stop

@@ -20,8 +20,8 @@
             @forelse ($assetDocuments as $document)
                 <tr>
                     <td><a href="{{ route('documents.show', $document) }}">{{ $document->number }}</a></td>
-                    <td>{{ ucfirst($document->type) }}</td>
-                    <td>{{ str_replace('_', ' ', ucfirst($document->status)) }}</td>
+                    <td>{{ trans('documents.types.'.$document->type) }}</td>
+                    <td><x-document-status :status="$document->status" /></td>
                     <td>{{ $document->assignedTo?->present()->fullName }}</td>
                     <td>{{ $document->created_at }}</td>
                 </tr>
