@@ -87,6 +87,14 @@
                                 </select>
                                 <p class="help-block">{{ trans('documents.workshop.design.font_help') }}</p>
                             </div>
+                            <div class="form-group col-sm-6">
+                                <label for="design-layout">{{ trans('documents.workshop.design.layout') }}</label>
+                                <select id="design-layout" class="form-control" name="layout">
+                                    @foreach (\App\Services\Documents\WorkshopLabelDesign::LAYOUTS as $layout)
+                                        <option value="{{ $layout }}" @selected($design['layout'] === $layout)>{{ trans('documents.workshop.design.layout_'.$layout) }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
                             <div class="form-group col-sm-6" id="design-font-upload" @if ($design['font_family'] !== 'custom') hidden @endif>
                                 <label for="design-font-file">{{ trans('documents.workshop.design.font_file') }}</label>
                                 <input id="design-font-file" type="file" name="custom_font" accept=".ttf,font/ttf">

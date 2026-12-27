@@ -280,3 +280,13 @@ Route::get('workshop-labels/{id}', [MaintenancesController::class, 'sharedWorksh
     ->name('maintenances.workshop-label.shared')
     ->whereNumber('id')
     ->middleware(ValidateSignature::relative('size'));
+
+Route::group(['middleware' => ['auth']], function () {
+    Route::get('macros', [\App\Http\Controllers\AssetMacrosController::class, 'edit'])
+        ->name('macros.edit')->middleware('can:superuser')
+        ->breadcrumbs(fn (Trail $trail) => $trail->parent('home')->push(trans('macros.title'), route('macros.edit')));
+    Route::put('macros', [\App\Http\Controllers\AssetMacrosController::class, 'update'])
+        ->name('macros.update')->middleware('can:superuser');
+    Route::post('hardware/{asset}/macro', [\App\Http\Controllers\AssetMacrosController::class, 'run'])
+        ->name('hardware.macro');
+});

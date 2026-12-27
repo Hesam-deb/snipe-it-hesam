@@ -25,7 +25,7 @@ class DocumentLayout
         'heading_size' => 14, 'line_height' => 1.25,
         'margin_top' => 34, 'margin_bottom' => 20, 'margin_left' => 15, 'margin_right' => 15,
         'terms_position' => 'after_assets', 'alignment' => 'start',
-        'color' => '#000000', 'fields' => [], 'fields_position' => 'top',
+        'color' => '#000000', 'fields' => [], 'fields_position' => 'top', 'asset_alignment' => 'start',
     ];
 
     /** Values with a default that someone can type over, by the key of what was typed. */
@@ -36,7 +36,7 @@ class DocumentLayout
 
     public const FOOTER_DEFAULTS = ['text' => '', 'show_footer' => true, 'show_pages' => true, 'font_size' => 7, 'alignment' => 'left'];
 
-    public const SIGNATURE_DEFAULTS = ['columns' => 2, 'heading' => '', 'instructions' => '', 'show_name' => true, 'show_date' => true, 'show_line' => true, 'space' => 12];
+    public const SIGNATURE_DEFAULTS = ['columns' => 2, 'heading' => '', 'instructions' => '', 'show_name' => true, 'show_date' => true, 'show_line' => true, 'space' => 12, 'show_stamp' => false];
 
     public static function rules(): array
     {
@@ -71,6 +71,7 @@ class DocumentLayout
         $rules['header_config.fields.*.tall'] = ['required', 'boolean'];
         $rules['header_config.font_family'] = ['sometimes', 'in:'.implode(',', array_keys(DocumentFonts::FAMILIES))];
         $rules['header_config.line_height'] = ['sometimes', 'numeric', 'between:1,2'];
+        $rules['header_config.asset_alignment'] = ['sometimes', 'in:start,center,ltr,rtl'];
         $rules['header_config.terms_position'] = ['sometimes', 'in:before_assets,after_assets'];
         $rules['header_config.alignment'] = ['sometimes', 'in:start,left,right,center,justify'];
         $rules['footer_config.font_size'] = ['sometimes', 'numeric', 'between:6,20'];
@@ -223,10 +224,11 @@ class DocumentLayout
         $left = [];
         // The site logo is made for the coloured top bar; paper uses the PDF logo when one is set.
         $logo = $settings->acceptance_pdf_logo ?: $settings->logo;
-        if ($config['show_logo'] && $logo && Storage::disk('public')->exists($logo)) {
+        $own = app(DocumentImages::class)->bytes($config['logo_image'] ?? null);
+        if ($config['show_logo'] && ($own || ($logo && Storage::disk('public')->exists($logo)))) {
             // The PDF header starts 10 mm down and must end above the top margin, or it covers the text.
             $room = ($config['margin_top'] - 11 - ($config['show_company'] || $config['left_text'] ? 6 : 0)) * 72 / 25.4;
-            $left[] = $this->image(Storage::disk('public')->get($logo), $pdf, (int) max(15, min($config['logo_height'], $room)));
+            $left[] = $this->image($own ?? Storage::disk('public')->get($logo), $pdf, (int) max(15, min($config['logo_height'], $room)));
         }
         if ($config['show_company']) {
             $left[] = e(($document->data['company.name'] ?? '') ?: $settings->site_name);
@@ -288,11 +290,19 @@ class DocumentLayout
         }
         if ($config['show_assets']) {
             $columns = $snapshot['asset_columns'] ?? app(TemplateService::class)->defaultAssetColumns();
+            // "ltr" and "rtl" fix the column order whatever the document language is.
+            $direction = $config['asset_alignment'];
+            $reverse = in_array($direction, ['ltr', 'rtl'], true) && ($direction === 'rtl') !== $this->isRtl($document);
+            if ($reverse) {
+                $columns = array_reverse($columns);
+            }
+            $align = ['center' => 'center', 'ltr' => 'left', 'rtl' => 'right'][$direction] ?? null;
+            $align = $align ? ' align="'.$align.'" style="text-align:'.$align.';"' : '';
             $html .= '<table width="100%" border="0.5" cellpadding="4"><thead><tr>';
             $weights = array_map(fn (string $column) => ['row' => 0.55, 'serial' => 1.4][$column] ?? 1, array_combine($columns, $columns));
             $width = fn (string $column) => round(100 * $weights[$column] / array_sum($weights), 2);
             foreach ($columns as $column) {
-                $html .= '<th width="'.$width($column).'%"><b>'.e(trans('documents.columns.'.$column, [], $locale)).'</b></th>';
+                $html .= '<th width="'.$width($column).'%"'.$align.'><b>'.e(trans('documents.columns.'.$column, [], $locale)).'</b></th>';
             }
             $html .= '</tr></thead><tbody>';
             $group = '';
@@ -306,7 +316,7 @@ class DocumentLayout
                     $pick = $editable && $index === 0 && $document->items->count() > 1
                         ? '<input type="checkbox" class="screen-only" form="document-edit" name="asset_ids[]" value="'.(int) $row['item_id'].'" checked aria-label="'.e(trans('documents.general.keep_asset', ['tag' => $row['asset_tag']])).'"> ' : '';
                     $edit = $editable && isset(DocumentItem::EDITABLE[$column]) ? ' data-edit="items['.(int) $row['id'].']['.$column.']"' : '';
-                    $html .= '<td width="'.$width($column).'%">'.$pick.'<bdi'.$edit.'>'.e($row[$column] ?? '').'</bdi></td>';
+                    $html .= '<td width="'.$width($column).'%"'.$align.'>'.$pick.'<bdi'.$edit.'>'.e($row[$column] ?? '').'</bdi></td>';
                 }
                 $html .= '</tr>';
             }
@@ -407,7 +417,12 @@ class DocumentLayout
         $html .= $config['instructions'] ? '<p>'.$this->text($config['instructions'], $document).'</p>' : '';
         $signatures = $document->signatures->keyBy('role');
         $locale = $this->locale($document);
-        foreach (array_chunk($config['roles'] ?? ['employee', 'it_representative'], (int) $config['columns']) as $roles) {
+        $allRoles = $config['roles'] ?? ['employee', 'it_representative'];
+        // The company stamps on its own side: IT, else the first signer who is not the employee.
+        $others = array_values(array_diff($allRoles, ['employee']));
+        $stampRole = in_array('it_representative', $allRoles, true) ? 'it_representative' : ($others[0] ?? $allRoles[0] ?? null);
+        $stamp = $config['show_stamp'] ? app(DocumentImages::class)->bytes($config['stamp'] ?? null) : null;
+        foreach (array_chunk($allRoles, (int) $config['columns']) as $roles) {
             $html .= '<table class="signature-block" width="100%" cellpadding="6" nobr="true"><tr>';
             foreach ($roles as $role) {
                 $signature = $signatures[$role] ?? null;
@@ -417,6 +432,9 @@ class DocumentLayout
                     $html .= $this->image(Storage::get($signature->signature_filename), $pdf, 36).'<br>';
                 } else {
                     $html .= '<div style="height:'.(int) $config['space'].'mm;">'.str_repeat('<br>', max(1, (int) ($config['space'] / 5))).'</div>';
+                }
+                if ($stamp && $role === $stampRole) {
+                    $html .= $this->image($stamp, $pdf, 60).'<br>';
                 }
                 if ($config['show_line']) {
                     $html .= '____________________<br>';

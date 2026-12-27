@@ -3,6 +3,15 @@
 // Printed documents and the pages used to create and sign them. Template editor strings fall back to en-US.
 return [
     'custom' => [
+        'logo_image' => 'لوگوی سند',
+        'stamp_image' => 'تصویر مهر شرکت',
+        'image_help' => 'PNG یا JPEG، حداکثر ۲ مگابایت.',
+        'image_current' => 'فایل فعلی',
+        'image_remove' => 'حذف این تصویر',
+        'show_stamp' => 'نمایش مهر شرکت',
+        'asset_alignment' => 'چیدمان جدول دارایی',
+        'ltr' => 'چپ به راست',
+        'rtl' => 'راست به چپ',
         'color' => 'رنگ خط‌ها و عنوان',
         'fields' => 'فیلدهای فرم',
         'fields_help' => 'کادرهای اضافی سند، مانند محل تحویل یا شماره شارژر. به همین ترتیب چاپ می‌شوند.',
@@ -150,6 +159,11 @@ return [
         'sample_asset' => 'کالای نمونه',
     ],
     'workshop' => [
+        'a6' => 'A6 افقی',
+        'a6-portrait' => 'A6 عمودی',
+        'department' => 'واحد سازمانی',
+        'location' => 'محل دستگاه',
+        'supplier_address' => 'نشانی تأمین‌کننده',
         'print' => 'چاپ برچسب تعمیرگاه',
         'print_action' => 'چاپ',
         'size' => 'اندازه کاغذ',
@@ -157,7 +171,6 @@ return [
         'edit_help' => 'برای تغییر قبل از چاپ، روی هر متن رنگی کلیک کنید. تغییرات فقط برای همین چاپ است و در سابقه تعمیر ذخیره نمی‌شود.',
         'a5-landscape' => 'A5 افقی',
         'a5-portrait' => 'A5 عمودی',
-        'a6' => 'A6 (نصف A5)',
         'legacy' => 'فرم قدیمی (A4، دو نسخه)',
         'title' => 'ارسال به تعمیرگاه',
         'model' => 'مدل',
@@ -178,6 +191,9 @@ return [
         'maintenance_type' => 'نوع تعمیر',
         'expected_return' => 'تاریخ بازگشت',
         'sample' => [
+            'department' => 'مالی',
+            'location' => 'دفتر مرکزی',
+            'address' => 'خیابان نمونه، پلاک ۱۲',
             'person' => 'کاربر نمونه',
             'workshop' => 'تعمیرگاه نمونه',
             'sender' => 'فرستنده نمونه',
@@ -186,6 +202,11 @@ return [
             'fault_notes' => 'دستگاه روشن می‌شود ولی تصویر ندارد.',
         ],
         'design' => [
+            'layout' => 'چیدمان بخش دارایی',
+            'layout_auto' => 'مطابق زبان برچسب',
+            'layout_center' => 'وسط‌چین',
+            'layout_ltr' => 'چپ به راست',
+            'layout_rtl' => 'راست به چپ',
             'heading' => 'طراحی برچسب تعمیرگاه',
             'edit' => 'ویرایش طراحی',
             'help' => 'این طراحی برای همه برچسب‌های تعمیرگاه استفاده می‌شود. فرم قدیمی چیدمان ثابت خود را دارد.',

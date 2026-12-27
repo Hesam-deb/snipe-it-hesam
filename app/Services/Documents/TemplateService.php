@@ -41,6 +41,10 @@ class TemplateService
             'footer_config.text' => ['nullable', 'string', 'max:2000'],
             ...DocumentLayout::rules(),
             'custom_font' => ['nullable', 'file', 'max:4096', 'extensions:ttf'],
+            'logo_image' => DocumentImages::RULES,
+            'stamp_image' => DocumentImages::RULES,
+            'remove_logo_image' => ['sometimes', 'boolean'],
+            'remove_stamp_image' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -136,7 +140,7 @@ class TemplateService
     {
         $config = $config ?? [];
 
-        return array_merge(array_intersect_key($config, array_flip(['columns', 'heading', 'instructions', 'show_name', 'show_date', 'show_line', 'space'])), [
+        return array_merge(array_intersect_key($config, array_flip(['columns', 'heading', 'instructions', 'show_name', 'show_date', 'show_line', 'space', 'show_stamp', 'stamp'])), [
             'roles' => array_values(array_intersect(
                 $config['roles'] ?? ['employee', 'it_representative'],
                 ['employee', 'it_representative', 'manager', 'custom']
@@ -168,9 +172,13 @@ class TemplateService
         if (($header['font_family'] ?? '') === 'custom' && empty($header['custom_font'])) {
             throw \Illuminate\Validation\ValidationException::withMessages(['custom_font' => trans('documents.custom.font_required')]);
         }
+        $signature = $data['signature_config'] ?? [];
+        // Stored image paths come from the saved template only, never from the request.
+        $header = $this->image($header, 'logo_image', $template->header_config['logo_image'] ?? null, $data, 'logo_image', $storeFont);
+        $signature = $this->image($signature, 'stamp', $template->signature_config['stamp'] ?? null, $data, 'stamp_image', $storeFont);
         $template->header_config = $header;
         $template->footer_config = $data['footer_config'] ?? null;
-        $template->signature_config = $this->normalizedSignatureConfig($data['signature_config'] ?? null);
+        $template->signature_config = $this->normalizedSignatureConfig($signature);
         $template->asset_columns = $data['asset_columns'] ?? $this->defaultAssetColumns();
         $template->body = $this->sanitizeHtml($data['body'] ?? '');
         $template->active = (bool) ($data['active'] ?? true);
@@ -179,6 +187,18 @@ class TemplateService
                 'eula_enabled', 'eula_title', 'eula_body', 'eula_version', 'eula_format',
             ]));
         }
+    }
+
+    private function image(array $config, string $key, ?array $saved, array $data, string $input, bool $store): array
+    {
+        unset($config[$key]);
+        if ($file = $data[$input] ?? null) {
+            $config[$key] = $store ? app(DocumentImages::class)->store($file) : ['inline' => base64_encode($file->getContent())];
+        } elseif ($saved && empty($data['remove_'.$input])) {
+            $config[$key] = $saved;
+        }
+
+        return $config;
     }
 
     public function terms(DocumentTemplate $template): array

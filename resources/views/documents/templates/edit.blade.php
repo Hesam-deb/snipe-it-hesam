@@ -172,6 +172,9 @@
                             </div>
                             <p class="help-block">{{ trans('documents.custom.logo_help') }}</p>
                             <div class="document-grid">
+                                <x-document-image name="logo_image" :current="$item->header_config['logo_image'] ?? null" />
+                            </div>
+                            <div class="document-grid">
                                 <x-document-setting :item="$item" section="header_config" field="left_text" type="textarea"  />
                                 <x-document-setting :item="$item" section="header_config" field="right_text" type="textarea"  />
                             </div>
@@ -198,6 +201,7 @@
                                 <x-document-setting :item="$item" section="header_config" field="show_revision" type="checkbox" :default="true" />
                             </div>
                             <div class="document-grid">
+                                <x-document-setting :item="$item" section="header_config" field="asset_alignment" type="select" default="start" :options="['start' => trans('documents.custom.start'), 'center' => trans('documents.custom.center'), 'ltr' => trans('documents.custom.ltr'), 'rtl' => trans('documents.custom.rtl')]" />
                                 <x-document-setting :item="$item" section="header_config" field="terms_position" type="select" default="after_assets" :options="['before_assets' => trans('documents.custom.before_assets'), 'after_assets' => trans('documents.custom.after_assets')]" />
                             </div>
                             <h4>{{ trans('documents.custom.fields') }}</h4>
@@ -272,6 +276,8 @@
                                 <x-document-setting :item="$item" section="signature_config" field="show_name" type="checkbox" :default="true" />
                                 <x-document-setting :item="$item" section="signature_config" field="show_date" type="checkbox" :default="true" />
                                 <x-document-setting :item="$item" section="signature_config" field="show_line" type="checkbox" :default="true" />
+                                <x-document-setting :item="$item" section="signature_config" field="show_stamp" type="checkbox" :default="false" />
+                                <x-document-image name="stamp_image" :current="$item->signature_config['stamp'] ?? null" />
                             </div>
                         </div>
 

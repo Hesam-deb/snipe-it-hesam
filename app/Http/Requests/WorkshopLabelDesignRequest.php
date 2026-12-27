@@ -26,6 +26,7 @@ class WorkshopLabelDesignRequest extends Request
             'default_size' => ['required', Rule::in(array_keys(WorkshopLabelDesign::SIZES))],
             'text_scale' => ['required', 'integer', 'between:80,130'],
             'color' => ['required', 'regex:/\A#[0-9a-f]{6}\z/i'],
+            'layout' => ['sometimes', Rule::in(WorkshopLabelDesign::LAYOUTS)],
             'fields' => ['required', 'array', 'max:'.WorkshopLabelDesign::MAX_FIELDS],
             'fields.*.key' => ['required', 'string', 'distinct', function (string $attribute, mixed $value, \Closure $fail) {
                 if (! is_string($value) || ! WorkshopLabelDesign::isKey($value)) {

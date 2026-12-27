@@ -358,6 +358,21 @@
 
 
 
+                            @if (! $asset->deleted_at)
+                                @foreach (\App\Services\AssetMacros::all() as $macro)
+                                    @if (\App\Services\AssetMacros::allowed($macro, $asset, auth()->user()))
+                                        <form action="{{ route('hardware.macro', $asset) }}" method="POST" class="asset-macro hidden-print" data-confirm="{{ trans('macros.confirm', ['name' => $macro['name']]) }}" style="margin-bottom: 5px;">
+                                            @csrf
+                                            <input type="hidden" name="macro" value="{{ $macro['name'] }}">
+                                            <button class="btn btn-sm btn-warning btn-block" type="submit"><x-icon type="maintenances" class="fa-fw"/> <bdi>{{ $macro['name'] }}</bdi></button>
+                                        </form>
+                                    @endif
+                                @endforeach
+                                @can('superuser')
+                                    <p class="text-right hidden-print"><a href="{{ route('macros.edit') }}">{{ trans('macros.edit') }}</a></p>
+                                @endcan
+                            @endif
+
                             @if ($snipeSettings->isQrEnabled())
                                 <div class="col-md-12 text-center asset-qr-img" style="padding-top: 15px;">
                                     <img src="{{ route('qr_code/common', ['object_type' => 'hardware', 'id' => $asset->id]) }}" class="img-thumbnail" style="height: 150px; width: 150px; margin-right: 10px;" alt="QR code for {{ $asset->getDisplayNameAttribute() }}">
@@ -524,6 +539,15 @@
 
 
     @section('moar_scripts')
+        <script nonce="{{ csrf_token() }}">
+            document.querySelectorAll('.asset-macro').forEach(function (form) {
+                form.addEventListener('submit', function (event) {
+                    if (!confirm(form.dataset.confirm)) {
+                        event.preventDefault();
+                    }
+                });
+            });
+        </script>
         @can('files', $asset)
             <x-modals.upload-file item-type="asset" :item-id="$asset->id" />
         @endcan

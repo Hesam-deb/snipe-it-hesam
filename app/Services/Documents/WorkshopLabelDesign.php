@@ -5,6 +5,8 @@ namespace App\Services\Documents;
 use App\Helpers\Helper;
 use App\Models\Maintenance;
 use App\Models\Setting;
+use App\Models\Supplier;
+use App\Models\User;
 use App\Support\Jalali\Jalali;
 
 /**
@@ -16,7 +18,8 @@ class WorkshopLabelDesign
     public const SIZES = [
         'a5-landscape' => [210, 148, 10.5],
         'a5-portrait' => [148, 210, 10.5],
-        'a6' => [148, 105, 8],
+        'a6' => [148, 105, 8], // landscape; the key stays so saved designs keep it
+        'a6-portrait' => [105, 148, 8],
     ];
 
     /** The original paper form. It has a fixed layout, so the design does not apply to it. */
@@ -26,6 +29,9 @@ class WorkshopLabelDesign
     public const WIDTHS = ['quarter' => [3, 6], 'third' => [4, 4], 'half' => [6, 12], 'full' => [12, 12]];
 
     public const LANGUAGES = ['fa-IR', 'en-US'];
+
+    /** Which way the asset section runs. "auto" follows the label language. */
+    public const LAYOUTS = ['auto', 'center', 'ltr', 'rtl'];
 
     public const DATE_TYPES = ['gregorian', 'jalali', 'both'];
 
@@ -55,6 +61,9 @@ class WorkshopLabelDesign
         'serial' => ['third', false, false, false],
         'maintenance_type' => ['third', false, false, false],
         'expected_return' => ['third', false, false, false],
+        'department' => ['third', false, false, false],
+        'location' => ['third', false, false, false],
+        'supplier_address' => ['half', false, false, false],
     ];
 
     public static function current(): array
@@ -102,6 +111,7 @@ class WorkshopLabelDesign
             'custom_font' => is_string($font['directory'] ?? null) && is_string($font['name'] ?? null) ? ['directory' => $font['directory'], 'name' => $font['name']] : null,
             'title' => $text($input['title'] ?? null),
             'show_logo' => $flag($input, 'show_logo', true),
+            'layout' => $oneOf($input['layout'] ?? null, self::LAYOUTS, 'auto'),
             'default_size' => $oneOf($input['default_size'] ?? null, array_keys(self::SIZES), 'a5-landscape'),
             'text_scale' => max(80, min(130, is_numeric($input['text_scale'] ?? null) ? (int) $input['text_scale'] : 100)),
             'color' => is_string($input['color'] ?? null) && preg_match('/\A#[0-9a-f]{6}\z/i', $input['color']) ? $input['color'] : '#000000',
@@ -127,7 +137,7 @@ class WorkshopLabelDesign
             if (! $field['visible']) {
                 continue;
             }
-            $span = self::WIDTHS[$field['width']][$size === 'a5-portrait' ? 1 : 0];
+            $span = self::WIDTHS[$field['width']][str_ends_with($size, '-portrait') ? 1 : 0];
             if ($used + $span > 12) {
                 $rows[] = [];
                 $used = 0;
@@ -165,6 +175,9 @@ class WorkshopLabelDesign
             'sender' => $sender?->display_name,
             'contact_phone' => $sender?->phone ?: $sender?->mobile,
             'maintenance_type' => $maintenance->maintenanceType?->name,
+            'department' => $maintenance->checkedOutTo instanceof User ? $maintenance->checkedOutTo->department?->name : null,
+            'location' => ($asset?->defaultLoc ?? $asset?->location)?->name,
+            'supplier_address' => self::address($maintenance->supplier),
             'fault' => $maintenance->name,
             'fault_notes' => $maintenance->notes,
         ];
@@ -183,7 +196,13 @@ class WorkshopLabelDesign
             'sent_at' => self::date(now(), $language, $dateType), 'expected_return' => self::date(now()->addWeek(), $language, $dateType),
             'contact_phone' => '555-0100', 'maintenance_type' => $sample('type'),
             'fault' => $sample('fault'), 'fault_notes' => $sample('fault_notes'),
+            'department' => $sample('department'), 'location' => $sample('location'), 'supplier_address' => $sample('address'),
         ];
+    }
+
+    private static function address(?Supplier $supplier): ?string
+    {
+        return $supplier ? implode(', ', array_filter([$supplier->address, $supplier->address2, $supplier->city, $supplier->state, $supplier->zip])) : null;
     }
 
     /**

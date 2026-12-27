@@ -2,6 +2,15 @@
 
 return [
     'custom' => [
+        'logo_image' => 'Document logo',
+        'stamp_image' => 'Company stamp image',
+        'image_help' => 'PNG or JPEG, up to 2 MB.',
+        'image_current' => 'In use',
+        'image_remove' => 'Remove this image',
+        'show_stamp' => 'Show the company stamp',
+        'asset_alignment' => 'Asset table layout',
+        'ltr' => 'Left to right',
+        'rtl' => 'Right to left',
         'color' => 'Line and title color',
         'fields' => 'Form fields',
         'fields_help' => 'Extra boxes on the document, such as delivery place or charger number. They print in this order.',
@@ -270,6 +279,11 @@ return [
         'checkout_document_generated' => 'Checkout document :number was generated and awaits signatures.',
     ],
     'workshop' => [
+        'a6' => 'A6 landscape',
+        'a6-portrait' => 'A6 portrait',
+        'department' => 'Department',
+        'location' => 'Device location',
+        'supplier_address' => 'Supplier address',
         'print' => 'Print workshop label',
         'print_action' => 'Print',
         'size' => 'Paper size',
@@ -277,7 +291,6 @@ return [
         'edit_help' => 'Click any highlighted text to change it before printing. Changes are only for this print and are not saved to the maintenance record.',
         'a5-landscape' => 'A5 landscape',
         'a5-portrait' => 'A5 portrait',
-        'a6' => 'A6 (half of A5)',
         'legacy' => 'Legacy form (A4, two copies)',
         'title' => 'Sent to workshop',
         'model' => 'Model',
@@ -298,6 +311,9 @@ return [
         'maintenance_type' => 'Repair type',
         'expected_return' => 'Expected return',
         'sample' => [
+            'department' => 'Finance',
+            'location' => 'Head office',
+            'address' => '12 Example Street',
             'person' => 'Sam Example',
             'workshop' => 'Example Repair Shop',
             'sender' => 'Alex Example',
@@ -306,6 +322,11 @@ return [
             'fault_notes' => 'The device starts, but the display stays dark.',
         ],
         'design' => [
+            'layout' => 'Asset section layout',
+            'layout_auto' => 'Follow the label language',
+            'layout_center' => 'Centered',
+            'layout_ltr' => 'Left to right',
+            'layout_rtl' => 'Right to left',
             'heading' => 'Workshop label design',
             'edit' => 'Edit design',
             'help' => 'This design is used for every workshop label. The legacy form keeps its own fixed layout.',

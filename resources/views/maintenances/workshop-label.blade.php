@@ -25,6 +25,10 @@
         .label header { display: flex; justify-content: space-between; align-items: center; gap: 1.5em; padding-bottom: .7em; border-bottom: 1.5pt solid {{ $design['color'] }}; }
         .label h1 { margin: 0; color: {{ $design['color'] }}; overflow-wrap: anywhere; font-size: 1.8em; line-height: 1.3; }
         .label header img { max-width: 10em; max-height: 3.8em; }
+        .label .asset-section { flex: 1 0 auto; display: flex; flex-direction: column; }
+        @if ($design['layout'] === 'center')
+        .label .asset-section { text-align: center; }
+        @endif
         .label .row { display: flex; border-bottom: .5pt solid #999; }
         .label .row:last-child { border-bottom: 0; }
         .label .row.tall { flex: 1 0 auto; min-height: 6em; }
@@ -76,6 +80,7 @@
                 <bdi>{{ $snipeSettings->site_name }}</bdi>
             @endif
         </header>
+        <div class="asset-section" @if (in_array($design['layout'], ['ltr', 'rtl'], true)) dir="{{ $design['layout'] }}" @endif>
         @foreach (\App\Services\Documents\WorkshopLabelDesign::rows($design, $size) as $row)
             <div @class(['row', 'tall' => $row['tall']])>
                 @foreach ($row['cells'] as $cell)
@@ -89,6 +94,7 @@
                 @endforeach
             </div>
         @endforeach
+        </div>
     </section>
     @endif
     @if (! $isPreview)
