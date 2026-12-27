@@ -221,10 +221,12 @@ class DocumentLayout
         }
         $settings = Setting::getSettings();
         $left = [];
-        if ($config['show_logo'] && $settings->logo && Storage::disk('public')->exists($settings->logo)) {
+        // The site logo is made for the coloured top bar; paper uses the PDF logo when one is set.
+        $logo = $settings->acceptance_pdf_logo ?: $settings->logo;
+        if ($config['show_logo'] && $logo && Storage::disk('public')->exists($logo)) {
             // The PDF header starts 10 mm down and must end above the top margin, or it covers the text.
             $room = ($config['margin_top'] - 11 - ($config['show_company'] || $config['left_text'] ? 6 : 0)) * 72 / 25.4;
-            $left[] = $this->image(Storage::disk('public')->get($settings->logo), $pdf, (int) max(15, min($config['logo_height'], $room)));
+            $left[] = $this->image(Storage::disk('public')->get($logo), $pdf, (int) max(15, min($config['logo_height'], $room)));
         }
         if ($config['show_company']) {
             $left[] = e(($document->data['company.name'] ?? '') ?: $settings->site_name);

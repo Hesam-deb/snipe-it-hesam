@@ -16,8 +16,8 @@
         <tr>
             <td class="title" colspan="2"><span data-field="title">{{ $label('title') }}</span></td>
             <td class="logo">
-                @if ($snipeSettings->logo)
-                    <img src="{{ Storage::disk('public')->url($snipeSettings->logo) }}" alt="{{ $snipeSettings->site_name }}">
+                @if ($snipeSettings->acceptance_pdf_logo ?: $snipeSettings->logo)
+                    <img src="{{ Storage::disk('public')->url($snipeSettings->acceptance_pdf_logo ?: $snipeSettings->logo) }}" alt="{{ $snipeSettings->site_name }}">
                 @else
                     <bdi>{{ $snipeSettings->site_name }}</bdi>
                 @endif

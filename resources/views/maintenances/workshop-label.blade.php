@@ -70,8 +70,8 @@
         <header>
             <h1 data-field="title">{{ $design['title'] ?? $label('title') }}</h1>
             @if (! $design['show_logo'])
-            @elseif ($snipeSettings->logo)
-                <img src="{{ Storage::disk('public')->url($snipeSettings->logo) }}" alt="{{ $snipeSettings->site_name }}">
+            @elseif ($snipeSettings->acceptance_pdf_logo ?: $snipeSettings->logo)
+                <img src="{{ Storage::disk('public')->url($snipeSettings->acceptance_pdf_logo ?: $snipeSettings->logo) }}" alt="{{ $snipeSettings->site_name }}">
             @else
                 <bdi>{{ $snipeSettings->site_name }}</bdi>
             @endif
