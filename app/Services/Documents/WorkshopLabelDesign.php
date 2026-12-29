@@ -21,7 +21,12 @@ class WorkshopLabelDesign
         'a5-portrait' => [148, 210, 10.5],
         'a6' => [148, 105, 8], // landscape; the key stays so saved designs keep it
         'a6-portrait' => [105, 148, 8],
+        'a4-a6' => [297, 210, 8],
+        'a4-a6-portrait' => [210, 297, 8],
     ];
+
+    /** A4 sheets that hold four copies of a smaller label, to cut apart. */
+    public const CUT_SHEETS = ['a4-a6' => 'a6', 'a4-a6-portrait' => 'a6-portrait'];
 
     /** The original paper form. It has a fixed layout, so the design does not apply to it. */
     public const LEGACY = [210, 297, 11];
@@ -81,6 +86,10 @@ class WorkshopLabelDesign
         $oneOf = fn (mixed $value, array $allowed, string $default) => in_array($value, $allowed, true) ? $value : $default;
         $flag = fn (array $from, string $name, bool $default) => array_key_exists($name, $from) ? filter_var($from[$name], FILTER_VALIDATE_BOOLEAN) : $default;
 
+        $language = $oneOf($input['language'] ?? null, self::LANGUAGES, Setting::getSettings()?->locale === 'fa-IR' ? 'fa-IR' : 'en-US');
+        // The form shows the standard names as text. Left alone they are not stored, so they keep following the language.
+        $renamed = fn (mixed $value, string $key) => $text($value) === self::standardNames($key)[$language] ? null : $text($value);
+
         $fields = [];
         foreach (is_array($input['fields'] ?? null) ? $input['fields'] : [] as $field) {
             $key = is_array($field) && is_string($field['key'] ?? null) ? $field['key'] : '';
@@ -90,7 +99,7 @@ class WorkshopLabelDesign
             [$width, $visible, $large, $tall] = self::FIELDS[$key] ?? ['third', true, false, false];
             $fields[$key] = [
                 'key' => $key,
-                'label' => $text($field['label'] ?? null),
+                'label' => $renamed($field['label'] ?? null, $key),
                 'width' => $oneOf($field['width'] ?? null, array_keys(self::WIDTHS), $width),
                 'visible' => $flag($field, 'visible', $visible),
                 'large' => $flag($field, 'large', $large),
@@ -103,14 +112,13 @@ class WorkshopLabelDesign
         }
 
         $font = is_array($input['custom_font'] ?? null) ? $input['custom_font'] : [];
-        $language = $oneOf($input['language'] ?? null, self::LANGUAGES, Setting::getSettings()?->locale === 'fa-IR' ? 'fa-IR' : 'en-US');
 
         return [
             'language' => $language,
             'date_type' => $oneOf($input['date_type'] ?? null, self::DATE_TYPES, $language === 'fa-IR' ? 'jalali' : 'gregorian'),
             'font_family' => $oneOf($input['font_family'] ?? null, array_keys(self::FONTS), 'dejavusans'),
             'custom_font' => is_string($font['directory'] ?? null) && is_string($font['name'] ?? null) ? ['directory' => $font['directory'], 'name' => $font['name']] : null,
-            'title' => $text($input['title'] ?? null),
+            'title' => $renamed($input['title'] ?? null, 'title'),
             'show_logo' => $flag($input, 'show_logo', true),
             'layout' => $oneOf($input['layout'] ?? null, self::LAYOUTS, 'auto'),
             'default_size' => $oneOf($input['default_size'] ?? null, array_keys(self::SIZES), 'a5-landscape'),
@@ -118,6 +126,14 @@ class WorkshopLabelDesign
             'color' => is_string($input['color'] ?? null) && preg_match('/\A#[0-9a-f]{6}\z/i', $input['color']) ? $input['color'] : '#000000',
             'fields' => array_values($fields),
         ];
+    }
+
+    /**
+     * @return array<string, string> the standard name of a field, or of the title, in every label language
+     */
+    public static function standardNames(string $key): array
+    {
+        return array_combine(self::LANGUAGES, array_map(fn (string $language) => trans('documents.workshop.'.$key, [], $language), self::LANGUAGES));
     }
 
     public static function isKey(string $key): bool

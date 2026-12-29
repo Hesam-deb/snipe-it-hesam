@@ -204,6 +204,22 @@
           </div>
         </div>
 
+        <div class="col-md-4 col-lg-3 col-sm-6 col-xl-1">
+          <div class="admin box box-default">
+            <div class="box-body text-center">
+              <h5>
+                <a href="{{ route('macros.edit') }}" class="settings_button">
+                  <x-icon type="maintenances" class="fa-4x"/>
+                  <br><br>
+                  <span class="name">{{ trans('macros.title') }}</span>
+                  <span class="keywords" aria-hidden="true" style="display:none">{{ trans('macros.keywords') }}</span>
+                </a>
+              </h5>
+              <p class="index-block">{{ trans('macros.tile_help') }}</p>
+            </div>
+          </div>
+        </div>
+
 
         <div class="col-md-4 col-lg-3 col-sm-6 col-xl-1">
           <div class="admin box box-default">

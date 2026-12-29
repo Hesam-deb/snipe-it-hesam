@@ -2,14 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\RunAssetMacroRequest;
+use App\Http\Requests\UpdateAssetMacrosRequest;
 use App\Models\Asset;
+use App\Models\Category;
+use App\Models\Location;
 use App\Models\MaintenanceType;
 use App\Models\Setting;
 use App\Models\Statuslabel;
+use App\Models\Supplier;
 use App\Services\AssetMacros;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Validation\ValidationException;
 
 class AssetMacrosController extends Controller
 {
@@ -17,29 +24,20 @@ class AssetMacrosController extends Controller
     {
         return view('macros.edit', [
             'macros' => AssetMacros::all(),
-            'statuses' => Statuslabel::orderBy('name')->pluck('name', 'id'),
-            'types' => MaintenanceType::orderBy('name')->pluck('name', 'id'),
+            'options' => [
+                'categories' => Category::where('category_type', 'asset')->orderBy('name')->pluck('name', 'id'),
+                'statuses' => Statuslabel::orderBy('name')->pluck('name', 'id'),
+                'locations' => Location::orderBy('name')->pluck('name', 'id'),
+                'types' => MaintenanceType::orderBy('name')->pluck('name', 'id'),
+                'suppliers' => Supplier::orderBy('name')->pluck('name', 'id'),
+            ],
         ]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(UpdateAssetMacrosRequest $request): RedirectResponse
     {
-        // A row left without a name is how a macro is removed, and how the spare row stays unused.
-        $request->merge(['macros' => array_values(array_filter((array) $request->input('macros'), fn ($macro) => filled($macro['name'] ?? null)))]);
-        $data = $request->validate([
-            'macros' => ['array', 'max:'.AssetMacros::MAX],
-            'macros.*.name' => ['required', 'string', 'max:60'],
-            'macros.*.checkin' => ['required', 'boolean'],
-            'macros.*.status_id' => ['nullable', 'integer', 'exists:status_labels,id'],
-            'macros.*.maintenance_type_id' => ['nullable', 'integer', 'exists:maintenance_types,id'],
-        ]);
         $settings = Setting::getSettings();
-        $settings->asset_macros = json_encode(array_map(fn (array $macro) => [
-            'name' => $macro['name'],
-            'checkin' => (bool) $macro['checkin'],
-            'status_id' => isset($macro['status_id']) ? (int) $macro['status_id'] : null,
-            'maintenance_type_id' => isset($macro['maintenance_type_id']) ? (int) $macro['maintenance_type_id'] : null,
-        ], $data['macros'] ?? []), JSON_UNESCAPED_UNICODE);
+        $settings->asset_macros = json_encode($request->macros(), JSON_UNESCAPED_UNICODE);
 
         if (! $settings->save()) {
             return redirect()->back()->withInput()->withErrors($settings->getErrors());
@@ -48,22 +46,40 @@ class AssetMacrosController extends Controller
         return redirect()->route('macros.edit')->with('success', trans('macros.saved'));
     }
 
-    public function run(Request $request, Asset $asset, AssetMacros $macros): RedirectResponse
+    /**
+     * Asks what the workshop label needs, before a macro that opens a maintenance runs.
+     */
+    public function prepare(Request $request, Asset $asset): View|RedirectResponse
     {
-        // The name is sent too, so a button on a page opened before the list changed cannot run another macro.
-        $macro = collect(AssetMacros::all())->firstWhere('name', $request->input('macro'));
-        abort_unless($macro, 404);
-        abort_unless(AssetMacros::allowed($macro, $asset, $request->user()), 403);
+        $macro = AssetMacros::findFor($request->input('macro'), $asset, $request->user());
+        abort_unless($macro['maintenance_type_id'], 404);
+
+        if ($asset->maintenances()->active()->exists()) {
+            return redirect()->route('hardware.show', $asset)->with('error', trans('macros.already_open'));
+        }
+
+        return view('macros.run', [
+            'macro' => $macro,
+            'asset' => $asset,
+            'steps' => AssetMacros::steps($macro, $asset),
+        ]);
+    }
+
+    public function run(RunAssetMacroRequest $request, Asset $asset, AssetMacros $macros): RedirectResponse
+    {
+        $macro = $request->assetMacro;
 
         try {
-            $maintenance = $macros->run($macro, $asset, $request->user());
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            return redirect()->route('hardware.show', $asset)->with('error', implode(' ', \Illuminate\Support\Arr::flatten($e->errors())));
+            $maintenance = $macros->run($macro, $asset, $request->user(), $request->details());
+        } catch (ValidationException $e) {
+            return redirect()->route('hardware.show', $asset)->with('error', implode(' ', Arr::flatten($e->errors())));
         }
         $done = trans('macros.done', ['name' => $macro['name']]);
 
-        return $maintenance
-            ? redirect()->route('maintenances.edit', $maintenance)->with('success', $done)
-            : redirect()->route('hardware.show', $asset)->with('success', $done);
+        return match ($maintenance ? $macro['after'] : 'asset') {
+            'repair' => redirect()->route('maintenances.show', $maintenance)->with('success', $done),
+            'label' => redirect()->route('maintenances.workshop-label', $maintenance),
+            default => redirect()->route('hardware.show', $asset)->with('success', $done),
+        };
     }
 }

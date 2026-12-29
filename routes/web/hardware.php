@@ -284,9 +284,12 @@ Route::get('workshop-labels/{id}', [MaintenancesController::class, 'sharedWorksh
 Route::group(['middleware' => ['auth']], function () {
     Route::get('macros', [\App\Http\Controllers\AssetMacrosController::class, 'edit'])
         ->name('macros.edit')->middleware('can:superuser')
-        ->breadcrumbs(fn (Trail $trail) => $trail->parent('home')->push(trans('macros.title'), route('macros.edit')));
+        ->breadcrumbs(fn (Trail $trail) => $trail->parent('settings.index')->push(trans('macros.title'), route('macros.edit')));
     Route::put('macros', [\App\Http\Controllers\AssetMacrosController::class, 'update'])
         ->name('macros.update')->middleware('can:superuser');
+    Route::get('hardware/{asset}/macro', [\App\Http\Controllers\AssetMacrosController::class, 'prepare'])
+        ->name('hardware.macro.prepare')
+        ->breadcrumbs(fn (Trail $trail, $asset) => $trail->parent('hardware.show', $asset)->push(trans('macros.run')));
     Route::post('hardware/{asset}/macro', [\App\Http\Controllers\AssetMacrosController::class, 'run'])
         ->name('hardware.macro');
 });

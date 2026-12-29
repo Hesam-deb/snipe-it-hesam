@@ -1,6 +1,7 @@
 @php
     $isCustom = ! isset(\App\Services\Documents\WorkshopLabelDesign::FIELDS[$field['key']]);
     $standardName = $isCustom ? trans('documents.workshop.design.custom') : trans('documents.workshop.'.$field['key'], [], $design['language']);
+    $standardNames = $isCustom ? [] : \App\Services\Documents\WorkshopLabelDesign::standardNames($field['key']);
     $name = 'fields['.$field['key'].']';
 @endphp
 <tr data-key="{{ $field['key'] }}">
@@ -11,7 +12,7 @@
     </td>
     @foreach (['visible' => 'show', 'large' => 'large', 'tall' => 'tall'] as $flag => $text)
         @if ($flag === 'large')
-            <td><input type="text" class="form-control input-sm" dir="auto" maxlength="60" name="{{ $name }}[label]" value="{{ $field['label'] }}" placeholder="{{ $standardName }}" aria-label="{{ trans('documents.workshop.design.label') }}: {{ $standardName }}"></td>
+            <td><input type="text" class="form-control input-sm" dir="auto" maxlength="60" name="{{ $name }}[label]" value="{{ $field['label'] ?? $standardNames[$design['language']] ?? '' }}" data-standard="{{ json_encode($standardNames) }}" placeholder="{{ $standardName }}" aria-label="{{ trans('documents.workshop.design.label') }}: {{ $standardName }}"></td>
             <td>
                 <select class="form-control input-sm" name="{{ $name }}[width]" aria-label="{{ trans('documents.workshop.design.width') }}: {{ $standardName }}">
                     @foreach (array_keys(\App\Services\Documents\WorkshopLabelDesign::WIDTHS) as $width)

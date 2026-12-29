@@ -360,11 +360,14 @@
 
                             @if (! $asset->deleted_at)
                                 @foreach (\App\Services\AssetMacros::all() as $macro)
-                                    @if (\App\Services\AssetMacros::allowed($macro, $asset, auth()->user()))
-                                        <form action="{{ route('hardware.macro', $asset) }}" method="POST" class="asset-macro hidden-print" data-confirm="{{ trans('macros.confirm', ['name' => $macro['name']]) }}" style="margin-bottom: 5px;">
+                                    @if (! \App\Services\AssetMacros::allowed($macro, $asset, auth()->user()))
+                                    @elseif ($macro['maintenance_type_id'])
+                                        <a href="{{ route('hardware.macro.prepare', ['asset' => $asset, 'macro' => $macro['name']]) }}" class="btn btn-sm btn-{{ $macro['color'] }} btn-block hidden-print" style="clear: both; margin-bottom: 5px;"><x-icon type="maintenances" class="fa-fw"/> <bdi>{{ $macro['name'] }}</bdi></a>
+                                    @else
+                                        <form action="{{ route('hardware.macro', $asset) }}" method="POST" class="asset-macro hidden-print" data-confirm="{{ implode("\n- ", [trans('macros.confirm', ['name' => $macro['name']]), ...\App\Services\AssetMacros::steps($macro, $asset)]) }}" style="margin-bottom: 5px;">
                                             @csrf
                                             <input type="hidden" name="macro" value="{{ $macro['name'] }}">
-                                            <button class="btn btn-sm btn-warning btn-block" type="submit"><x-icon type="maintenances" class="fa-fw"/> <bdi>{{ $macro['name'] }}</bdi></button>
+                                            <button class="btn btn-sm btn-{{ $macro['color'] }} btn-block" type="submit"><x-icon type="maintenances" class="fa-fw"/> <bdi>{{ $macro['name'] }}</bdi></button>
                                         </form>
                                     @endif
                                 @endforeach

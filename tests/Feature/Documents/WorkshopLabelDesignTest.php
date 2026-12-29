@@ -163,3 +163,29 @@ test('rows fill the paper width and wrap on portrait paper', function () {
     expect($keys('a5-landscape'))->toBe([['asset_tag', 'model', 'belongs_to'], ['sent_to', 'sent_at', 'sender', 'contact_phone'], ['fault', 'workshop_notes']])
         ->and($keys('a5-portrait'))->toBe([['asset_tag', 'model', 'belongs_to'], ['sent_to', 'sent_at'], ['sender', 'contact_phone'], ['fault'], ['workshop_notes']]);
 });
+
+test('standard names are shown as text but only changed names are stored', function () {
+    $this->actingAs(workshopLabelDesigner());
+    $design = workshopLabelDesign(['language' => 'fa-IR', 'title' => 'ارسال به تعمیرگاه'], ['model' => ['label' => 'مدل'], 'serial' => ['label' => 'Model']]);
+
+    $this->put(route('documents.workshop-label.update'), $design)->assertSessionHasNoErrors();
+
+    $saved = WorkshopLabelDesign::current();
+    expect($saved['title'])->toBeNull()
+        ->and(array_column($saved['fields'], 'label', 'key'))->toMatchArray(['model' => null, 'serial' => 'Model']);
+    $this->get(route('documents.workshop-label.edit'))->assertSee('value="مدل"', false)->assertSee('value="ارسال به تعمیرگاه"', false);
+});
+
+test('an A4 sheet holds four A6 labels to cut apart', function (string $size, string $paper) {
+    $html = $this->actingAs(User::factory()->superuser()->create())
+        ->get(route('maintenances.workshop-label', ['maintenance' => Maintenance::factory()->create(), 'size' => $size]))
+        ->assertOk()
+        ->assertSee('size: '.$paper.'; margin: 0mm', false)
+        ->getContent();
+
+    expect(substr_count($html, '<section class="label">'))->toBe(4)
+        ->and(substr_count($html, 'data-field="label-model"'))->toBe(4);
+})->with([
+    'landscape' => ['a4-a6', '297mm 210mm'],
+    'portrait' => ['a4-a6-portrait', '210mm 297mm'],
+]);

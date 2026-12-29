@@ -33,7 +33,7 @@
                         <div class="row">
                             <div class="form-group col-sm-6">
                                 <label for="design-title">{{ trans('documents.workshop.design.title') }}</label>
-                                <input id="design-title" class="form-control" type="text" dir="auto" name="title" maxlength="60" value="{{ $design['title'] }}" placeholder="{{ trans('documents.workshop.title', [], $design['language']) }}">
+                                <input id="design-title" class="form-control" type="text" dir="auto" name="title" maxlength="60" value="{{ $design['title'] ?? trans('documents.workshop.title', [], $design['language']) }}" data-standard="{{ json_encode(\App\Services\Documents\WorkshopLabelDesign::standardNames('title')) }}" placeholder="{{ trans('documents.workshop.title', [], $design['language']) }}">
                             </div>
                             <div class="form-group col-sm-3">
                                 <label for="design-language">{{ trans('documents.workshop.design.language') }}</label>
@@ -154,7 +154,7 @@
                 <div class="box-body">
                     <div class="btn-group" role="group" aria-label="{{ trans('documents.workshop.size') }}" style="margin-bottom: 10px">
                         @foreach (\App\Services\Documents\WorkshopLabelDesign::SIZES as $size => $paper)
-                            <button type="button" class="btn btn-sm btn-default" data-preview-size="{{ $size }}" data-width="{{ $paper[0] }}" data-height="{{ $paper[1] }}" aria-pressed="false">{{ trans('documents.workshop.'.$size) }}</button>
+                            <button type="button" class="btn btn-sm btn-default" data-preview-size="{{ $size }}" data-width="{{ $paper[0] }}" data-height="{{ $paper[1] }}" data-label-height="{{ \App\Services\Documents\WorkshopLabelDesign::SIZES[\App\Services\Documents\WorkshopLabelDesign::CUT_SHEETS[$size] ?? $size][1] }}" aria-pressed="false">{{ trans('documents.workshop.'.$size) }}</button>
                         @endforeach
                     </div>
                     <div id="preview-message" class="alert alert-warning" role="status" hidden></div>
@@ -245,11 +245,23 @@
                 }
                 await page.fonts.ready;
                 fit();
-                show(label.offsetHeight > (size.dataset.height - 10) * pixelsPerMm ? @json(trans('documents.workshop.design.overflow')) : '');
+                show(label.offsetHeight > (size.dataset.labelHeight - 10) * pixelsPerMm ? @json(trans('documents.workshop.design.overflow')) : '');
             });
             window.addEventListener('resize', fit);
 
             form.addEventListener('input', changed);
+            // Names nobody changed follow the label language.
+            const language = document.getElementById('design-language');
+            let previousLanguage = language.value;
+            language.addEventListener('input', function () {
+                form.querySelectorAll('[data-standard]').forEach(function (input) {
+                    const names = JSON.parse(input.dataset.standard);
+                    if (names[language.value] && ['', names[previousLanguage]].includes(input.value.trim())) {
+                        input.value = input.placeholder = names[language.value];
+                    }
+                });
+                previousLanguage = language.value;
+            });
             document.getElementById('design-font').addEventListener('change', function () {
                 document.getElementById('design-font-upload').hidden = this.value !== 'custom';
             });
