@@ -15,6 +15,8 @@ use App\Models\License;
 use App\Models\LicenseSeat;
 use App\Models\Maintenance;
 use App\Models\User;
+use App\Models\Setting;
+use App\Support\Jalali\Jalali;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -350,9 +352,11 @@ class ReportsController extends Controller
             $datasets['prev_'.$key] = $fill($query($prevStart, $prevEnd), $prevDates);
         }
 
+        $dayFormat = Jalali::isJalaliFormat(Setting::getSettings()->date_display_format) ? 'jalali j F' : 'M j';
+
         return response()->json(array_merge([
-            'labels' => array_map(fn ($d) => Carbon::parse($d)->format('M j'), $curDates),
-            'prev_label' => $prevStart->format('M j').' – '.$prevEnd->format('M j'),
+            'labels' => array_map(fn ($d) => Jalali::display(Carbon::parse($d), $dayFormat), $curDates),
+            'prev_label' => Jalali::display($prevStart, $dayFormat).' – '.Jalali::display($prevEnd, $dayFormat),
         ], $datasets));
     }
 

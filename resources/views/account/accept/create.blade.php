@@ -16,7 +16,7 @@
     <style>
         .form-horizontal .control-label, .form-horizontal .radio, .form-horizontal .checkbox, .form-horizontal .radio-inline, .form-horizontal .checkbox-inline {
             padding-top: 17px;
-            padding-right: 10px;
+            padding-inline-end: 10px;
         }
 
         .m-signature-pad--body {

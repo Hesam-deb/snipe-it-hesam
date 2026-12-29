@@ -41,7 +41,7 @@
     }
     #searchclear {
       position: absolute;
-      right: 5px;
+      inset-inline-end: 5px;
       top: 0;
       bottom: 0;
       height: 14px;

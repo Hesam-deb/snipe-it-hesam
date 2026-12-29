@@ -13,7 +13,8 @@
     @include('partials.theme-mode-preflight')
 
     {{-- stylesheets --}}
-    <link rel="stylesheet" href="{{ url(mix('css/dist/all.css')) }}">
+    <link rel="stylesheet" href="{{ url(mix(Helper::determineLanguageDirection() === 'rtl' ? 'css/dist/all-rtl.css' : 'css/dist/all.css')) }}">
+    <link rel="stylesheet" href="{{ url('css/dist/vazirmatn/vazirmatn.css') }}">
 
     @include('partials.theme-mode-tenant-vars')
 
@@ -35,7 +36,7 @@
         border-color: {{ $snipeSettings->header_color }};
         }
         .skin-blue .sidebar-menu > li:hover > a, .skin-blue .sidebar-menu > li.active > a {
-        border-left-color: {{ $snipeSettings->header_color }};
+        border-inline-start-color: {{ $snipeSettings->header_color }};
         }
         </style>
     @endif

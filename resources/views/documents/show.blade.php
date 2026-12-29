@@ -57,7 +57,7 @@
                             <a href="{{ route('users.show', $document->assignedTo) }}">{{ $document->assignedTo->present()->fullName }}</a>
                         @endif
                     </h3>
-                    <p class="text-muted">{{ trans('general.created_at') }}: {{ $document->created_at }} ({{ \App\Support\Jalali\Jalali::format($document->created_at, 'Y/m/d') }})</p>
+                    <p class="text-muted">{{ trans('general.created_at') }}: <bdi>{{ Helper::getFormattedDateObject($document->created_at, 'datetime', false) }}</bdi></p>
                     @if ($document->notes)
                         <p style="white-space: pre-wrap;"><strong>{{ trans('documents.general.notes') }}:</strong> {{ $document->notes }}</p>
                     @endif
@@ -155,7 +155,7 @@
                                 <strong>{{ $layout->roleLabel($document, $role) }}</strong>
                                 <div class="text-muted">
                                     @if ($signature)
-                                        {{ $signature->signer_name }} · {{ trans('documents.general.'.$signature->method) }} · {{ $signature->signed_at }}
+                                        {{ $signature->signer_name }} · {{ trans('documents.general.'.$signature->method) }} · <bdi>{{ Helper::getFormattedDateObject($signature->signed_at, 'datetime', false) }}</bdi>
                                     @else
                                         {{ trans('documents.general.awaiting_signature') }}
                                     @endif
@@ -253,7 +253,7 @@
                             <tbody>
                                 @foreach ($logs as $log)
                                     <tr>
-                                        <td>{{ $log->created_at }}</td>
+                                        <td>{{ Helper::getFormattedDateObject($log->created_at, 'datetime', false) }}</td>
                                         <td>{{ $log->action_type }}</td>
                                         <td>{{ $log->adminuser?->present()->fullName }}</td>
                                     </tr>

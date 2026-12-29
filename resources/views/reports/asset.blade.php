@@ -36,7 +36,7 @@
                         <thead>
                             <tr>
                                 @if ($requestStatus!='Deleted')
-                                <th scope="col" data-class="hidden-xs" data-switchable="false" data-searchable="false" data-sortable="false" data-field="checkbox"><div class="text-center"><input type="checkbox" id="checkAll" style="padding-left: 0px;"></div></th>
+                                <th scope="col" data-class="hidden-xs" data-switchable="false" data-searchable="false" data-sortable="false" data-field="checkbox"><div class="text-center"><input type="checkbox" id="checkAll" style="padding-inline-start: 0px;"></div></th>
                                 @endif
                                 <th scope="col" data-sortable="true" data-field="id" data-visible="false">{{ trans('general.id') }}</th>
                                 <th scope="col" data-field="company" data-searchable="true" data-sortable="true" data-switchable="true" data-visible="false">{{ trans('general.company') }}</th>

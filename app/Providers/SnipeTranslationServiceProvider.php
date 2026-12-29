@@ -17,6 +17,13 @@ class SnipeTranslationServiceProvider extends TranslationServiceProvider
         // This is almost an *EXACT* carbon-copy of the TranslationServiceProvider, except with a modified Translator
         $this->registerLoader();
 
+        // Our corrected translations. They win over resources/lang, which stays as upstream ships it.
+        $this->app->extend('translation.loader', function ($loader) {
+            $loader->addPath(resource_path('lang-custom'));
+
+            return $loader;
+        });
+
         $this->app->singleton('translator', function ($app) {
             $loader = $app['translation.loader'];
 

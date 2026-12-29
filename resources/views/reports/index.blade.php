@@ -20,55 +20,55 @@
         @endcan
 
         <div class="col-md-3 col-sm-6">
-            <a href="{{ route('reports.activity') }}" class="btn btn-theme btn-block" style="margin-bottom: 10px; white-space: normal; text-align: left; padding-left: 15px;">
+            <a href="{{ route('reports.activity') }}" class="btn btn-theme btn-block" style="margin-bottom: 10px; white-space: normal; text-align: start; padding-inline-start: 15px;">
                 <x-icon type="history" class="fa-fw"/> {{ trans('general.activity_report') }}
             </a>
         </div>
 
         <div class="col-md-3 col-sm-6">
-            <a href="{{ url('reports/custom') }}" class="btn btn-theme btn-block" style="margin-bottom: 10px; white-space: normal; text-align: left; padding-left: 15px;">
+            <a href="{{ url('reports/custom') }}" class="btn btn-theme btn-block" style="margin-bottom: 10px; white-space: normal; text-align: start; padding-inline-start: 15px;">
                 <x-icon type="assets" class="fa-fw"/> {{ trans('general.custom_report') }}
             </a>
         </div>
 
         <div class="col-md-3 col-sm-6">
-            <a href="{{ route('reports.custom.component') }}" class="btn btn-theme btn-block" style="margin-bottom: 10px; white-space: normal; text-align: left; padding-left: 15px;">
+            <a href="{{ route('reports.custom.component') }}" class="btn btn-theme btn-block" style="margin-bottom: 10px; white-space: normal; text-align: start; padding-inline-start: 15px;">
                 <x-icon type="components" class="fa-fw"/> {{ trans('general.custom_component_report') }}
             </a>
         </div>
 
         <div class="col-md-3 col-sm-6">
-            <a href="{{ route('reports.custom.consumable') }}" class="btn btn-theme btn-block" style="margin-bottom: 10px; white-space: normal; text-align: left; padding-left: 15px;">
+            <a href="{{ route('reports.custom.consumable') }}" class="btn btn-theme btn-block" style="margin-bottom: 10px; white-space: normal; text-align: start; padding-inline-start: 15px;">
                 <x-icon type="consumables" class="fa-fw"/> {{ trans('general.custom_consumable_report') }}
             </a>
         </div>
 
         <div class="col-md-3 col-sm-6">
-            <a href="{{ route('reports.audit') }}" class="btn btn-theme btn-block" style="margin-bottom: 10px; white-space: normal; text-align: left; padding-left: 15px;">
+            <a href="{{ route('reports.audit') }}" class="btn btn-theme btn-block" style="margin-bottom: 10px; white-space: normal; text-align: start; padding-inline-start: 15px;">
                 <x-icon type="audit" class="fa-fw"/> {{ trans('general.audit_report') }}
             </a>
         </div>
 
         <div class="col-md-3 col-sm-6">
-            <a href="{{ url('reports/depreciation') }}" class="btn btn-theme btn-block" style="margin-bottom: 10px; white-space: normal; text-align: left; padding-left: 15px;">
+            <a href="{{ url('reports/depreciation') }}" class="btn btn-theme btn-block" style="margin-bottom: 10px; white-space: normal; text-align: start; padding-inline-start: 15px;">
                 <x-icon type="depreciation" class="fa-fw"/> {{ trans('general.depreciation_report') }}
             </a>
         </div>
 
         <div class="col-md-3 col-sm-6">
-            <a href="{{ url('reports/licenses') }}" class="btn btn-theme btn-block" style="margin-bottom: 10px; white-space: normal; text-align: left; padding-left: 15px;">
+            <a href="{{ url('reports/licenses') }}" class="btn btn-theme btn-block" style="margin-bottom: 10px; white-space: normal; text-align: start; padding-inline-start: 15px;">
                 <x-icon type="licenses" class="fa-fw"/> {{ trans('general.license_report') }}
             </a>
         </div>
 
         <div class="col-md-3 col-sm-6">
-            <a href="{{ route('ui.reports.maintenances') }}" class="btn btn-theme btn-block" style="margin-bottom: 10px; white-space: normal; text-align: left; padding-left: 15px;">
+            <a href="{{ route('ui.reports.maintenances') }}" class="btn btn-theme btn-block" style="margin-bottom: 10px; white-space: normal; text-align: start; padding-inline-start: 15px;">
                 <x-icon type="maintenances" class="fa-fw"/> {{ trans('general.asset_maintenance_report') }}
             </a>
         </div>
 
         <div class="col-md-3 col-sm-6">
-            <a href="{{ url('reports/accessories') }}" class="btn btn-theme btn-block" style="margin-bottom: 10px; white-space: normal; text-align: left; padding-left: 15px;">
+            <a href="{{ url('reports/accessories') }}" class="btn btn-theme btn-block" style="margin-bottom: 10px; white-space: normal; text-align: start; padding-inline-start: 15px;">
                 <x-icon type="accessories" class="fa-fw"/> {{ trans('general.accessory_report') }}
             </a>
         </div>
@@ -368,6 +368,7 @@ function isDark() {
 
 function applyChartTheme() {
     Chart.defaults.global.defaultFontColor = isDark() ? '#cccccc' : '#666666';
+    Chart.defaults.global.defaultFontFamily = getComputedStyle(document.body).fontFamily;
 }
 
 // Fill canvas with the box-body background so lines are visible in dark mode.

@@ -177,7 +177,7 @@
                     {{ trans('general.location') }}
                 </label>
 
-              <label class="form-control" style="margin-left: 25px;">
+              <label class="form-control" style="margin-inline-start: 25px;">
                   <input type="checkbox" name="location_address" value="1" @checked($template->checkmarkValue('location_address')) />
                   {{ trans('general.address') }}
               </label>
@@ -187,7 +187,7 @@
                     {{ trans('admin/hardware/form.default_location') }}
                 </label>
 
-              <label class="form-control" style="margin-left: 25px;">
+              <label class="form-control" style="margin-inline-start: 25px;">
                   <input type="checkbox" name="rtd_location_address" value="1" @checked($template->checkmarkValue('rtd_location_address')) />
                 {{ trans('general.address') }}
               </label>
@@ -242,7 +242,7 @@
                     {{ trans('general.notes') }}
                 </label>
 
-              <label class="form-control" style="margin-left: 25px;">
+              <label class="form-control" style="margin-inline-start: 25px;">
                   <input type="checkbox" name="url" value="1" @checked($template->checkmarkValue('url')) />
                 {{ trans('general.url') }}
               </label>

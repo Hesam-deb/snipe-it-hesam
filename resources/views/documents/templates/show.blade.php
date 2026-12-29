@@ -52,7 +52,7 @@
                                 <tr>
                                     <td>v{{ $version->version }}</td>
                                     <td>{{ $version->publishedBy?->present()->fullName ?? '—' }}</td>
-                                    <td>{{ $version->created_at }}</td>
+                                    <td>{{ Helper::getFormattedDateObject($version->created_at, 'datetime', false) }}</td>
                                 </tr>
                             @empty
                                 <tr><td colspan="3">{{ trans('documents.general.no_versions') }}</td></tr>

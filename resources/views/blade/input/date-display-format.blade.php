@@ -9,10 +9,19 @@
         'd/m/Y',
         'd.m.Y',
         'Y.m.d.',
+        'jalali Y/m/d',
+        'jalali j F Y',
+        'jalali Y/m/d + Y/m/d',
+        'jalali j F Y + Y/m/d',
     ];
 
     foreach ($formats as $format) {
-        $date_display_formats[$format] = Carbon::parse(date('Y-m-d'))->format($format);
+        $date_display_formats[$format] = \App\Support\Jalali\Jalali::display(now(), $format)
+            .match (true) {
+                \App\Support\Jalali\Jalali::showsBoth($format) => ' – '.trans('general.jalali_and_gregorian'),
+                \App\Support\Jalali\Jalali::isJalaliFormat($format) => ' – '.trans('documents.custom.jalali'),
+                default => '',
+            };
     }
 @endphp
 

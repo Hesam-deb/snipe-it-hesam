@@ -189,7 +189,7 @@
                     input_div_class="col-md-9"
                 >
                     <x-slot:input>
-                        <div class="input-group col-md-4 col-sm-6" style="padding-left: 0;">
+                        <div class="input-group col-md-4 col-sm-6" style="padding-inline-start: 0;">
                             <input
                                 class="form-control"
                                 type="text"

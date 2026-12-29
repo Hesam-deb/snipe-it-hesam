@@ -89,7 +89,7 @@
                             <div style="display: flex;">
                                 <input class="form-control" name="depreciation_min" id="depreciation_min" required
                                        type="number" value="{{ old('depreciation_min', $item->depreciation_min) }}"
-                                       style="width: 188px; margin-right: 15px; display: inline-block;"/>
+                                       style="width: 188px; margin-inline-end: 15px; display: inline-block;"/>
                                 <select class="form-control select2" name="depreciation_type" id="depreciation_type"
                                         data-minimum-results-for-search="Infinity"
                                         style="width: 150px; display: inline-block;">

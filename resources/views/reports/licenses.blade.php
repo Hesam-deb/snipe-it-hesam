@@ -62,7 +62,7 @@
                                         <x-icon type="warning" class="text-warning" />
                                         </span>
                                     @endif</td>
-                                <td>{{ $license->purchase_date }}</td>
+                                <td>{{ Helper::getFormattedDateObject($license->purchase_date, 'date', false) }}</td>
                                 <td class="text-right">
                                     {{ $snipeSettings->default_currency }}{{ Helper::formatCurrencyOutput($license->purchase_cost) }}
                                 </td>

@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Helpers\Helper;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -35,7 +36,7 @@ class WelcomeNotification extends Notification implements ShouldQueue
         $broker = Password::broker('invites');
 
         $this->token = $broker->createToken($user);
-        $this->expire_date = now()->addMinutes((int) config('auth.passwords.invites.expire', 2880))->format('F j, Y, g:i a');
+        $this->expire_date = Helper::getFormattedDateObject(now()->addMinutes((int) config('auth.passwords.invites.expire', 2880)), 'datetime', false);
     }
 
     /**

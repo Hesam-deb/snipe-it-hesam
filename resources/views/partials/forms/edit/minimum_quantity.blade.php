@@ -2,14 +2,14 @@
 <div class="form-group{{ $errors->has('min_amt') ? ' has-error' : '' }}">
     <label for="min_amt" class="col-md-3 control-label">{{ trans('general.min_amt') }}</label>
     <div class="col-md-9">
-       <div class="col-md-3" style="padding-left:0px">
+       <div class="col-md-3" style="padding-inline-start:0px">
            <input class="form-control col-md-3" maxlength="5" type="number" name="min_amt" id="min_amt"
                   aria-label="min_amt"
                   min="0"
                   value="{{ old('min_amt', ($item->min_amt ?? '')) }}"
                    {{   (isset($item) && (Helper::checkIfRequired($item, 'min_amt')) ? ' required' : '') }}/>
         </div>
-        <div class="col-md-7" style="margin-left: -15px;">
+        <div class="col-md-7" style="margin-inline-start: -15px;">
             <x-form.tooltip>
                 {{ trans('general.min_amt_help') }}
             </x-form.tooltip>

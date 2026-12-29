@@ -108,7 +108,7 @@
                 placeholder="{{ trans('admin/settings/sync_adapters.run_limit_placeholder') }}"
                 style="width: 120px; display: inline-block;"
             >
-            <span class="help-block" style="display: inline-block; margin-left: 8px; margin-bottom: 0;">
+            <span class="help-block" style="display: inline-block; margin-inline-start: 8px; margin-bottom: 0;">
                 {{ trans('admin/settings/sync_adapters.run_limit_help') }}
             </span>
         </div>
@@ -150,7 +150,7 @@
                     action="{{ route('settings.adapters.push', $slug) }}"
                     class="js-sync-action-form js-sync-reads-limit"
                     data-adapter-slug="{{ $slug }}"
-                    style="display: inline; margin-left: 8px;"
+                    style="display: inline; margin-inline-start: 8px;"
                 >
                     @csrf
                     <input

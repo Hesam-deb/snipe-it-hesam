@@ -14,6 +14,7 @@ use App\Models\Location;
 use App\Models\Setting;
 use App\Models\Statuslabel;
 use App\Models\User;
+use App\Support\Jalali\Jalali;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -1528,10 +1529,10 @@ class Helper
 
             if ($type == 'datetime') {
                 $dt['datetime'] = $tmp_date->format('Y-m-d H:i:s');
-                $dt['formatted'] = $tmp_date->format($settings->date_display_format.' '.$settings->time_display_format);
+                $dt['formatted'] = Jalali::display($tmp_date, $settings->date_display_format, $settings->time_display_format);
             } else {
                 $dt['date'] = $tmp_date->format('Y-m-d');
-                $dt['formatted'] = $tmp_date->format($settings->date_display_format);
+                $dt['formatted'] = Jalali::display($tmp_date, $settings->date_display_format);
             }
 
             if ($array == 'true') {

@@ -132,7 +132,7 @@
                         $section_translation = trans('permissions.'.str_slug($this_permission['permission']).'.name');
                     @endphp
 
-                      <div class="form-group" style="border-bottom: 1px solid #eee; padding-right: 13px;">
+                      <div class="form-group" style="border-bottom: 1px solid #eee; padding-inline-end: 13px;">
                           <div class="col-md-9">
                           <strong>{{ $section_translation }}</strong>
                           @if (\Lang::has('permissions.'.str_slug($this_permission['permission']).'.note'))

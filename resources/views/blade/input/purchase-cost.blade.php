@@ -17,7 +17,7 @@
         {{ $label ?? trans('general.purchase_cost') }}
     </label>
     <div class="col-md-9">
-        <div class="input-group col-md-5" style="padding-left: 0">
+        <div class="input-group col-md-5" style="padding-inline-start: 0">
             <input
                 class="form-control"
                 type="text"
@@ -34,7 +34,7 @@
                 {{ $currencyType ?? $snipeSettings->default_currency }}
             </span>
         </div>
-        <div class="col-md-9" style="padding-left: 0">
+        <div class="col-md-9" style="padding-inline-start: 0">
             <x-form.error :name="$name" />
             <p class="help-block">{{ trans('general.purchase_cost_format_help', ['format' => $snipeSettings->digit_separator]) }}</p>
         </div>

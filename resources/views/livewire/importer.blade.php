@@ -172,7 +172,7 @@
                                                              timeout can add .newly-uploaded-fading
                                                              for a soft dissolve before Livewire
                                                              removes the DOM. --}}
-                                                        <i class="fas fa-star fa-spin text-yellow newly-uploaded-star" style="margin-left: 6px; animation-duration: 0.7s; transition: opacity 0.6s ease-out;" aria-label="{{ trans('general.newly_uploaded') }}" data-tooltip="true" data-title="{{ trans('general.newly_uploaded') }}"></i>
+                                                        <i class="fas fa-star fa-spin text-yellow newly-uploaded-star" style="margin-inline-start: 6px; animation-duration: 0.7s; transition: opacity 0.6s ease-out;" aria-label="{{ trans('general.newly_uploaded') }}" data-tooltip="true" data-title="{{ trans('general.newly_uploaded') }}"></i>
                                                     @endif
                                                 </td>
                                     			<td>{{ Helper::getFormattedDateObject($currentFile->created_at, 'datetime', false) }}</td>
@@ -257,7 +257,7 @@
                         @if (! config('app.lock_passwords'))
                             <span class="btn btn-theme btn-block fileinput-button" style="margin-bottom: 15px;">
                                 <span>{{ trans('button.select_file') }}</span>
-                                <label for="files[]"><span class="sr-only">{{ trans('admin/importer/general.select_file') }}</span></label>
+                                <label for="files[]"><span class="sr-only">{{ trans('button.select_files') }}</span></label>
                                 {{-- multiple lets users pick a batch of CSVs
                                      in one dialog; jQuery fileupload fires
                                      add()/progress()/done() per file, so the
@@ -497,7 +497,7 @@
                                                          checkbox input and the label text; a plain
                                                          whitespace gap gets collapsed against inline
                                                          HTML (<strong>/<code>) that follows. --}}
-                                                    <span style="margin-left: 6px;">{!! trans('admin/hardware/general.'.$transKey) !!}</span>
+                                                    <span style="margin-inline-start: 6px;">{!! trans('admin/hardware/general.'.$transKey) !!}</span>
                                                 </label>
                                             </div>
                                         @endforeach
@@ -697,7 +697,7 @@
                                         #importMappingModal .preview-sticky-first thead th:first-child,
                                         #importMappingModal .preview-sticky-first tbody td:first-child {
                                             position: sticky;
-                                            left: 0;
+                                            inset-inline-start: 0;
                                             z-index: 2;
                                             background-color: var(--section-bg, #fff);
                                             box-shadow: 2px 0 2px -1px rgba(0, 0, 0, 0.1);
@@ -762,7 +762,7 @@
                             {{-- Cancel only makes sense on step 1; past that,
                                  "Back" is the way to unwind. Users can still
                                  close via the modal's × or backdrop click. --}}
-                            <a href="#" class="pull-left" style="padding: 6px 12px; margin-left: 10px;" data-dismiss="modal" wire:click.prevent="$set('activeFileId',null)">{{ trans('general.cancel') }}</a>
+                            <a href="#" class="pull-left" style="padding: 6px 12px; margin-inline-start: 10px;" data-dismiss="modal" wire:click.prevent="$set('activeFileId',null)">{{ trans('general.cancel') }}</a>
                         @endif
 
                         @if ($wizardStep === 1)

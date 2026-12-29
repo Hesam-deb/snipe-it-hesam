@@ -10,7 +10,7 @@
     <x-info-element icon_type="manufacturer" title="{{ trans('general.manufacturer') }}" icon_color="{{ $manufacturer->tag_color }}">
         {!!  $manufacturer->present()->nameUrl !!}
         @if ($manufacturer->hasInfoPanelDetails())
-            <a class="pull-right js-copy-link" style="font-size: 16px; margin-right: 3px;" type="button" data-toggle="collapse" data-target="#manufacturerContact" aria-expanded="false" aria-controls="manufacturerContact">
+            <a class="pull-right js-copy-link" style="font-size: 16px; margin-inline-end: 3px;" type="button" data-toggle="collapse" data-target="#manufacturerContact" aria-expanded="false" aria-controls="manufacturerContact">
                 <x-icon type="plus" class="fa-fw"/>
             </a>
         @endif

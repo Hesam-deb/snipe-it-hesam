@@ -90,7 +90,7 @@
                 </button>
 
             @elseif ($field->element=='date_picker')
-                <div class="input-group col-md-5" style="padding-left: 0px;">
+                <div class="input-group col-md-5" style="padding-inline-start: 0px;">
                     <x-input.datepicker
                         id="{{ $field->db_column_name() }}"
                         name="{{ $field->db_column_name() }}"
@@ -99,7 +99,7 @@
                 </div>
 
             @elseif ($field->element=='datetime_picker')
-                <div class="input-group col-md-6" style="padding-left: 0px;">
+                <div class="input-group col-md-6" style="padding-inline-start: 0px;">
                     <x-input.datetimepicker
                         id="{{ $field->db_column_name() }}"
                         name="{{ $field->db_column_name() }}"
@@ -114,7 +114,7 @@
 
             @if ($field->format=='DATE')
 
-            <div class="input-group col-md-5" style="padding-left: 0px;">
+            <div class="input-group col-md-5" style="padding-inline-start: 0px;">
                 <x-input.datepicker
                     id="{{ $field->db_column_name() }}"
                     name="{{ $field->db_column_name() }}"
@@ -125,11 +125,11 @@
 
                 @elseif ($field->format=='DATETIME')
 
-                    {{-- Outer wrapper with inline padding-left: 0 to match
+                    {{-- Outer wrapper with inline padding-inline-start: 0 to match
                          the DATE case above; conflicting duplicate CSS
                          rules for .input-group[class*="col-"] otherwise
                          re-apply the 15px grid padding. --}}
-                  <div class="input-group col-md-6" style="padding-left: 0px;">
+                  <div class="input-group col-md-6" style="padding-inline-start: 0px;">
                         <x-input.datetimepicker
                             id="{{ $field->db_column_name() }}"
                             name="{{ $field->db_column_name() }}"

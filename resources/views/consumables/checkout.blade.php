@@ -52,7 +52,7 @@
             <div class="form-group {{ $errors->has('qty') ? 'has-error' : '' }}">
                 <label for="checkout_qty" class="col-md-3 control-label">{{ trans('general.qty') }}</label>
                 <div class="col-md-7 col-sm-12">
-                    <div class="col-md-2" style="padding-left: 0">
+                    <div class="col-md-2" style="padding-inline-start: 0">
                         <input class="form-control" type="number" name="checkout_qty" id="checkout_qty" value="{{ old('checkout_qty', 1) }}" min="1" max="{{ $consumable->numRemaining() }}" aria-label="{{ trans('general.qty') }}" />
                     </div>
                 </div>

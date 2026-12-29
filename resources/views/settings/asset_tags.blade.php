@@ -11,7 +11,7 @@
 
     <style>
         .checkbox label {
-            padding-right: 40px;
+            padding-inline-end: 40px;
         }
     </style>
 

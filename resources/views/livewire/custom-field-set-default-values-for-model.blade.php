@@ -47,7 +47,7 @@
 
                                 @if ($field->format == "DATE" || $field->element == "date_picker")
 
-                                    <div class="input-group col-md-4" style="padding-left: 0px;">
+                                    <div class="input-group col-md-4" style="padding-inline-start: 0px;">
                                         {{-- wire:model + the input-event dispatch on change is the
                                              usual Livewire workaround so the picker's value change
                                              flows back to the component. See
@@ -71,7 +71,7 @@
                                          to the datetimepicker widget. default_now=false so an
                                          empty "no default" stays empty rather than pre-filling
                                          with today's datetime. --}}
-                                    <div class="input-group col-md-6" style="padding-left: 0px;">
+                                    <div class="input-group col-md-6" style="padding-inline-start: 0px;">
                                         <x-input.datetimepicker
                                             id="default-value{{ $field->id }}"
                                             name="default_values[{{ $field->id }}]"

@@ -58,7 +58,7 @@
                     <td>{{ trans('documents.types.'.$printDocument->type) }}</td>
                     <td><x-document-status :status="$printDocument->status" :expired="(bool) $printDocument->replaced_by_id" /></td>
                     <td>{{ $printDocument->templateVersion?->snapshotField('name') }} — v{{ $printDocument->templateVersion?->version }}</td>
-                    <td>{{ $printDocument->signed_at }}</td>
+                    <td>{{ Helper::getFormattedDateObject($printDocument->signed_at, 'datetime', false) }}</td>
                     <td class="hidden-print">
                         @can('download', $printDocument)
                             <a href="{{ route('documents.pdf', ['document' => $printDocument, 'inline' => 1]) }}" target="_blank" rel="noopener">{{ trans('documents.general.print_pdf') }}</a>

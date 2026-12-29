@@ -6,6 +6,7 @@ use App\Models\CustomField;
 use App\Models\Department;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\Jalali\Jalali;
 use Carbon\CarbonImmutable;
 use ForceUTF8\Encoding;
 use Illuminate\Database\Eloquent\Model;
@@ -978,7 +979,7 @@ abstract class Importer
         if (array_key_exists($field, $this->item) && $this->item[$field] != '') {
 
             try {
-                $value = CarbonImmutable::parse($this->item[$field])->format($date_format);
+                $value = CarbonImmutable::parse(Jalali::toGregorianInput((string) $this->item[$field]))->format($date_format);
 
                 return $value;
             } catch (\Exception $e) {

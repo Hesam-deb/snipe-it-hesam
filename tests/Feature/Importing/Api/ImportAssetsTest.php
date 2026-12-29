@@ -397,6 +397,19 @@ class ImportAssetsTest extends ImportDataTestCase implements TestsPermissionsReq
     }
 
     #[Test]
+    public function jalali_purchase_dates_are_stored_as_gregorian(): void
+    {
+        $importFileBuilder = ImportFileBuilder::new(['purchaseDate' => '1405/10/07']);
+        $import = Import::factory()->asset()->create(['file_path' => $importFileBuilder->saveToImportsDirectory()]);
+
+        $this->actingAsForApi(User::factory()->superuser()->create());
+        $this->importFileResponse(['import' => $import->id])->assertOk();
+
+        $newAsset = Asset::query()->where('serial', $importFileBuilder->firstRow()['serialNumber'])->sole();
+        $this->assertEquals('2026-12-28', $newAsset->purchase_date->toDateString());
+    }
+
+    #[Test]
     public function when_required_columns_are_missing_in_import_file(): void
     {
         $importFileBuilder = ImportFileBuilder::times(2)

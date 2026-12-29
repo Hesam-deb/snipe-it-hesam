@@ -17,6 +17,7 @@
 <!-- Datetimepicker (eonasdan-bootstrap-datetimepicker) -->
 <div class="input-group date {{ $col_size_class }}"
      data-provide="datetimepicker"
+     wire:ignore
      data-format="{{ $format }}"
      data-locale="{{ auth()->user()?->locale ?? 'en' }}"
      data-default-now="{{ $default_now ? 'true' : 'false' }}"

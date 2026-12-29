@@ -123,7 +123,9 @@
                         },
                         headerToolbar: false,
                         direction: '{{ \App\Helpers\Helper::determineLanguageDirection() }}',
-                        locale: '{{ str_replace('_', '-', app()->getLocale()) }}',
+                        locale: '{{ str_replace('_', '-', app()->getLocale()) }}-u-ca-{{ \App\Support\Jalali\Jalali::isJalaliFormat($snipeSettings->date_display_format) ? 'persian' : 'gregory' }}',
+                        allDayText: @json(trans('general.calendar_all_day')),
+                        noEventsText: @json(trans('general.calendar_no_events')),
                         urlState: false,
                         limit: 10,
                         onFetchMeta: function (meta) {
@@ -160,6 +162,7 @@
         return document.documentElement.getAttribute('data-theme') === 'dark';
     }
     Chart.defaults.global.defaultFontColor = isDark() ? '#cccccc' : '#666666';
+    Chart.defaults.global.defaultFontFamily = getComputedStyle(document.body).fontFamily;
 
     // ---------------------------
     // - ASSET STATUS CHART -

@@ -22,7 +22,7 @@
             <div class="box-header with-border">
                 <div class="row">
                     <div class="col-md-8">
-                        <h3 class="box-title" style="padding-top: 8px; padding-left: 15px;">
+                        <h3 class="box-title" style="padding-top: 8px; padding-inline-start: 15px;">
                             {{ trans('general.asset_models') }}
                         </h3>
                     </div>
@@ -59,7 +59,7 @@
 {{--                <div class="box-header with-border">--}}
 {{--                    <div class="row">--}}
 {{--                        <div class="col-md-8">--}}
-{{--                            <h3 class="box-title" style="padding-top: 8px; padding-left: 15px;">--}}
+{{--                            <h3 class="box-title" style="padding-top: 8px; padding-inline-start: 15px;">--}}
 {{--                            {{ trans('general.licenses') }}--}}
 {{--                            </h3>--}}
 {{--                        </div>--}}
@@ -98,7 +98,7 @@
 {{--                <div class="box-header with-border">--}}
 {{--                    <div class="row">--}}
 {{--                        <div class="col-md-8">--}}
-{{--                            <h3 class="box-title" style="padding-top: 8px; padding-left: 15px;">--}}
+{{--                            <h3 class="box-title" style="padding-top: 8px; padding-inline-start: 15px;">--}}
 {{--                                {{ trans('general.consumables') }}--}}
 {{--                            </h3>--}}
 {{--                        </div>--}}
@@ -134,7 +134,7 @@
 {{--                <div class="box-header with-border">--}}
 {{--                    <div class="row">--}}
 {{--                        <div class="col-md-8">--}}
-{{--                            <h3 class="box-title" style="padding-top: 8px; padding-left: 15px;">--}}
+{{--                            <h3 class="box-title" style="padding-top: 8px; padding-inline-start: 15px;">--}}
 {{--                                {{ trans('general.accessories') }}--}}
 {{--                            </h3>--}}
 {{--                        </div>--}}

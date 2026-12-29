@@ -12,7 +12,7 @@
 >
     <label for="min_amt" class="col-md-3 control-label">{{ trans('general.min_amt') }}</label>
     <div class="col-md-9">
-        <div class="col-md-3" style="padding-left: 0">
+        <div class="col-md-3" style="padding-inline-start: 0">
             <input
                 class="form-control"
                 type="number"
@@ -25,7 +25,7 @@
                 @required($item && Helper::checkIfRequired($item, 'min_amt'))
             />
         </div>
-        <div class="col-md-7" style="margin-left: -15px">
+        <div class="col-md-7" style="margin-inline-start: -15px">
             <x-form.tooltip>{{ trans('general.min_amt_help') }}</x-form.tooltip>
         </div>
         <div class="col-md-12">

@@ -29,7 +29,7 @@
                     <div class="form-group row">
                         <label class="col-sm-4 control-label">{{ $widget['label'] }}</label>
                         <div class="col-sm-6" style="padding-top: 7px;">
-                            <label class="checkbox-inline" style="margin-right:16px;vertical-align:middle;">
+                            <label class="checkbox-inline" style="margin-inline-end:16px;vertical-align:middle;">
                                 <input type="checkbox" class="js-advanced-filter-boolean-yes" value="1" style="vertical-align:middle;">&nbsp;&nbsp;<span style="vertical-align:middle;">{{ trans('general.yes') }}</span>
                             </label>
                             <label class="checkbox-inline" style="vertical-align:middle;">
@@ -42,10 +42,10 @@
                         <label class="col-sm-4 control-label">{{ $widget['label'] }}</label>
                         <div class="col-sm-6">
                             <div class="row">
-                                <div class="col-xs-6" style="padding-right:3px;">
+                                <div class="col-xs-6" style="padding-inline-end:3px;">
                                     <input type="number" step="any" class="form-control js-advanced-filter-numeric-gt" placeholder="{{ trans('general.greater_than') }}" aria-label="{{ $widget['label'] }} - {{ trans('general.greater_than') }}">
                                 </div>
-                                <div class="col-xs-6" style="padding-left:3px;">
+                                <div class="col-xs-6" style="padding-inline-start:3px;">
                                     <input type="number" step="any" class="form-control js-advanced-filter-numeric-lt" placeholder="{{ trans('general.less_than') }}" aria-label="{{ $widget['label'] }} - {{ trans('general.less_than') }}">
                                 </div>
                             </div>

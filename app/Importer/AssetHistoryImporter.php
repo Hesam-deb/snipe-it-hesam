@@ -7,6 +7,7 @@ use App\Models\Asset;
 use App\Models\Location;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\Jalali\Jalali;
 use Carbon\Carbon;
 
 class AssetHistoryImporter extends Importer
@@ -121,12 +122,12 @@ class AssetHistoryImporter extends Importer
             return;
         }
 
-        $checkout_date = Carbon::parse($checkout_date_raw)->format('Y-m-d H:i:s');
+        $checkout_date = Carbon::parse(Jalali::toGregorianInput((string) $checkout_date_raw))->format('Y-m-d H:i:s');
 
         $checkin_date = null;
         if ($checkinHeaderPresent) {
             if (! empty($checkin_date_raw)) {
-                $checkin_date = Carbon::parse($checkin_date_raw)->format('Y-m-d H:i:s');
+                $checkin_date = Carbon::parse(Jalali::toGregorianInput((string) $checkin_date_raw))->format('Y-m-d H:i:s');
             }
         } else {
             // No checkin column in the header - assume already checked in

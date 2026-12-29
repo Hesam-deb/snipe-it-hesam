@@ -11,7 +11,7 @@
 <div class="form-group {{ $errors->has('quantity') ? ' has-error' : '' }}">
     <label for="quantity" class="col-md-3 control-label">{{ trans('general.quantity') }}</label>
     <div class="col-md-7 required">
-        <div class="col-md-2" style="padding-left:0px">
+        <div class="col-md-2" style="padding-inline-start:0px">
             <input class="form-control" type="text" name="quantity" id="quantity" value="{{ old('quantity', $item->quantity) }}" />
         </div>
         <x-form.error name="quantity" />

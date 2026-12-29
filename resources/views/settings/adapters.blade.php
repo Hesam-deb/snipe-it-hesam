@@ -26,7 +26,7 @@
                     action="{{ route('settings.adapters.index') }}"
                     class="form-inline pull-right"
                 >
-                    <label for="adapter-company-filter" style="margin-right: 8px; font-weight: normal;">
+                    <label for="adapter-company-filter" style="margin-inline-end: 8px; font-weight: normal;">
                         {{ trans('admin/settings/sync_adapters.company_filter_prefix') }}
                     </label>
                     <select

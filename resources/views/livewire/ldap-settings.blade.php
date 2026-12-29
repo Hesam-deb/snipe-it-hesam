@@ -49,19 +49,19 @@
             background-color: var(--table-stripe-bg) !important;
             color: var(--color-fg) !important;
             /* border-top/bottom/left individually so the required-field
-               `input:required { border-right: 6px solid orange }` marker
+               `input:required { border-inline-end: 6px solid orange }` marker
                still shows through. A shorthand `border-color` here
                would clobber the right side too. */
             border-top-color: var(--box-header-top-border-color) !important;
             border-bottom-color: var(--box-header-top-border-color) !important;
-            border-left-color: var(--box-header-top-border-color) !important;
+            border-inline-start-color: var(--box-header-top-border-color) !important;
         }
         /* Non-required inputs pick up the same dark border on the right
            side. Skipped when :required so the orange marker still wins. */
         [data-theme="dark"] .ldap-wizard input.form-control:not(:required),
         [data-theme="dark"] .ldap-wizard textarea.form-control:not(:required),
         [data-theme="dark"] .ldap-wizard select.form-control:not(:required) {
-            border-right-color: var(--box-header-top-border-color) !important;
+            border-inline-end-color: var(--box-header-top-border-color) !important;
         }
         [data-theme="dark"] .ldap-wizard input.form-control::placeholder,
         [data-theme="dark"] .ldap-wizard textarea.form-control::placeholder {
@@ -97,13 +97,13 @@
             width: 1.1em;
             height: 1em;
             vertical-align: middle;
-            margin-right: 0.15em;
+            margin-inline-end: 0.15em;
         }
 
         .ldap-wizard .stepper-icon-wrapper .stepper-star,
         .ldap-wizard .stepper-icon-wrapper .stepper-check {
             position: absolute;
-            left: 0;
+            inset-inline-start: 0;
             top: 0;
         }
 

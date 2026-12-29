@@ -12,7 +12,7 @@
 
     <style>
         .checkbox label {
-            padding-right: 40px;
+            padding-inline-end: 40px;
         }
 
         span.nullval {
@@ -38,7 +38,7 @@
             color: var(--color-fg) !important;
         }
         input:required, select:required {
-            border-right: 5px solid orange !important;
+            border-inline-end: 5px solid orange !important;
         }
 
 
@@ -631,7 +631,7 @@
                                                 <input type="password" name="ldaptest_password" id="ldaptest_password" class="form-control js-antifill-readonly" placeholder="{{trans('admin/settings/general.ldap_password_placeholder')}}" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');">
                                             </div>
                                             <div class="col-md-3">
-                                                <a class="btn btn-theme btn-sm" id="ldaptestlogin" style="margin-right: 10px;">{{ trans('admin/settings/general.ldap_test') }}</a>
+                                                <a class="btn btn-theme btn-sm" id="ldaptestlogin" style="margin-inline-end: 10px;">{{ trans('admin/settings/general.ldap_test') }}</a>
                                             </div>
 
 
@@ -651,7 +651,7 @@
                                 <!-- LDAP test -->
                                 <div class="form-group">
                                     <div class="col-md-8 col-md-offset-3" id="ldaptestrow">
-                                        <a class="btn btn-theme btn-sm" id="ldaptest" style="margin-right: 10px;">{{ trans('admin/settings/general.ldap_test_sync') }}</a>
+                                        <a class="btn btn-theme btn-sm" id="ldaptest" style="margin-inline-end: 10px;">{{ trans('admin/settings/general.ldap_test_sync') }}</a>
                                         <p class="help-block">{{ trans('admin/settings/general.ldap_login_sync_help') }}</p>
                                     </div>
                                     <div class="col-md-12">
@@ -845,7 +845,7 @@
          * Build the results html table
          */
         function buildLdapTestResults(results) {
-            let html = '<ul style="list-style: none;padding-left: 5px;">'
+            let html = '<ul style="list-style: none;padding-inline-start: 5px;">'
             html += '<li class="text-success"><i class="fas fa-check""></i> ' + results.login.message + ' </li>'
             html += '<li class="text-success"><i class="fas fa-check""></i> ' + results.bind.message + ' </li>'
             html += '</ul>'
@@ -933,7 +933,7 @@
                         if (typeof errors !='string') {
 
                             if (errors.length > 0) {
-                                error_text += '<ul style="list-style: none; padding-left: 5px;">';
+                                error_text += '<ul style="list-style: none; padding-inline-start: 5px;">';
                                 for (i = 0; i < errors.length; i++) {
                                     if (errors[i]) {
                                         error_text += '<li><i class="fas fa-exclamation-triangle text-danger"></i> Error: ' + errors[i] + '</li>';

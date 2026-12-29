@@ -11,7 +11,7 @@
 
     <style>
         .input-group {
-            padding-left: 0px !important;
+            padding-inline-start: 0px !important;
         }
     </style>
 

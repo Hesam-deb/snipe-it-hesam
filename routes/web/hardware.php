@@ -38,7 +38,7 @@ Route::group(
         Route::get('quickscancheckin', [AssetsController::class, 'quickScanCheckin'])
             ->name('hardware/quickscancheckin')
             ->breadcrumbs(fn (Trail $trail) => $trail->parent('hardware.index')
-                ->push('Quickscan Checkin', route('hardware/quickscancheckin'))
+                ->push(trans('general.quickscan_checkin'), route('hardware/quickscancheckin'))
             );
 
         // Legacy /hardware/requested URL. Route + name have moved to

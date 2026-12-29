@@ -31,7 +31,7 @@
     <div class="col-md-12">
       <form method="GET" action="{{ route('view-assets') }}" class="pull-right" role="form">
         <div class="form-group" style="margin-bottom: 0;">
-          <label for="user_id" class="control-label" style="margin-right: 10px;">
+          <label for="user_id" class="control-label" style="margin-inline-end: 10px;">
             {{ trans('general.view_user_assets') }}:
           </label>
             <select name="user_id" id="user_id" class="form-control js-data-ajax" data-endpoint-url="{{ route('api.users.manager-selectlist') }}" data-allow-clear="false" onchange="this.form.submit()" style="width: 250px; display: inline-block;">

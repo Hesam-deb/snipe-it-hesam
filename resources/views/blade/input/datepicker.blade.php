@@ -14,6 +14,7 @@
 
 <div class="input-group date {{ $col_size_class }}"
      data-provide="datetimepicker"
+     wire:ignore
      data-format="YYYY-MM-DD"
      data-locale="{{ auth()->user()?->locale ?? 'en' }}"
      data-default-now="false"

@@ -36,7 +36,7 @@
                     <x-page-column>
                         <x-callout type="info" icon="info">
                             {{ trans_choice('admin/consumables/general.outstanding_bulk_consume_callout', $consumable->numOutstanding(), ['count' => $consumable->numOutstanding()]) }}
-                            <form method="POST" action="{{ route('consumables.bulkconsume.store') }}" style="display:inline; margin-left:1em;">
+                            <form method="POST" action="{{ route('consumables.bulkconsume.store') }}" style="display:inline; margin-inline-start:1em;">
                                 @csrf
                                 <input type="hidden" name="bulk_actions" value="consume">
                                 @foreach ($consumable->outstandingAssignments()->pluck('id') as $pivotId)

@@ -283,22 +283,22 @@
                         <div class="form-group {{ $errors->has('intent') ? 'has-error' : '' }}">
                             <label>{{ trans('admin/settings/general.oauth_client_intent_label') }}</label>
                             <div class="radio" style="margin-top: 8px; margin-bottom: 8px;">
-                                <label style="padding-left: 30px; line-height: 1.5;">
+                                <label style="padding-inline-start: 30px; line-height: 1.5;">
                                     <input type="radio"
                                            wire:model="intent"
                                            value="mcp"
-                                           style="margin-left: -24px; margin-right: 24px;">
+                                           style="margin-inline-start: -24px; margin-inline-end: 24px;">
                                     <strong>{{ trans('admin/settings/general.oauth_client_intent_mcp') }}</strong>
                                     <br>
                                     <span class="text-muted">{{ trans('admin/settings/general.oauth_client_intent_mcp_help') }}</span>
                                 </label>
                             </div>
                             <div class="radio" style="margin-top: 0; margin-bottom: 0;">
-                                <label style="padding-left: 30px; line-height: 1.5;">
+                                <label style="padding-inline-start: 30px; line-height: 1.5;">
                                     <input type="radio"
                                            wire:model="intent"
                                            value="mobile"
-                                           style="margin-left: -24px; margin-right: 24px;">
+                                           style="margin-inline-start: -24px; margin-inline-end: 24px;">
                                     <strong>{{ trans('admin/settings/general.oauth_client_intent_mobile') }}</strong>
                                     <br>
                                     <span class="text-muted">{{ trans('admin/settings/general.oauth_client_intent_mobile_help') }}</span>

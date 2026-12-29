@@ -133,7 +133,7 @@
                                 {{ trans('general.location') }}
                             </label>
 
-                            <label class="form-control" style="margin-left: 25px;">
+                            <label class="form-control" style="margin-inline-start: 25px;">
                                 <input type="checkbox" name="location_address" value="1" @checked($template->checkmarkValue('location_address')) />
                                 {{ trans('general.address') }}
                             </label>

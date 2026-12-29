@@ -8,6 +8,7 @@ use App\Models\Setting;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Support\Jalali\Jalali;
+use Carbon\Carbon;
 
 /**
  * The editable design of the workshop label: which fields it prints, in what order, and how they look.
@@ -206,14 +207,16 @@ class WorkshopLabelDesign
     }
 
     /**
-     * Gregorian dates use the date format from the site settings.
+     * Gregorian dates use the date format from the site settings, unless that one is Jalali.
      */
     private static function date(mixed $date, string $language, string $type): string
     {
         if (! $date) {
             return '';
         }
-        $gregorian = (string) Helper::getFormattedDateObject($date, 'date', false);
+        $gregorian = Jalali::isJalaliFormat(Setting::getSettings()->date_display_format)
+            ? Carbon::parse($date)->format('Y-m-d')
+            : (string) Helper::getFormattedDateObject($date, 'date', false);
         $jalali = Jalali::format($date, 'Y/m/d');
         $text = match ($type) {
             'gregorian' => $gregorian,

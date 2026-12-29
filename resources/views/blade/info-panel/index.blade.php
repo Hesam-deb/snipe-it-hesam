@@ -242,7 +242,7 @@
                     <x-icon type="cost" class="fa-fw" title="{{ trans('general.total_cost') }}"/>
                     {{ trans('general.total_cost') }}
                     {{ count($totalsByCurrency) }} {{ trans('general.currencies') }}
-                    <a class="pull-right js-copy-link" style="font-size: 16px; margin-right: 3px;" type="button" data-toggle="collapse" data-target="#totalCostBreakdown" aria-expanded="false" aria-controls="totalCostBreakdown">
+                    <a class="pull-right js-copy-link" style="font-size: 16px; margin-inline-end: 3px;" type="button" data-toggle="collapse" data-target="#totalCostBreakdown" aria-expanded="false" aria-controls="totalCostBreakdown">
                         <x-icon type="plus" class="fa-fw"/>
                     </a>
                 </x-info-element>
@@ -736,7 +736,7 @@
 
         @if ($qr_code_url && $snipeSettings->isQrEnabled())
             <div class="col-md-12 text-center asset-qr-img" style="padding-top: 15px;">
-                <img src="{{ $qr_code_url }}" class="img-thumbnail" style="height: 150px; width: 150px; margin-right: 10px;" alt="QR code for {{ $infoPanelObj->name }}">
+                <img src="{{ $qr_code_url }}" class="img-thumbnail" style="height: 150px; width: 150px; margin-inline-end: 10px;" alt="QR code for {{ $infoPanelObj->name }}">
             </div>
         @endif
 

@@ -1,5 +1,5 @@
 @push('css')
-    <link rel="stylesheet" href="{{ url(mix('css/dist/bootstrap-table.css')) }}">
+    <link rel="stylesheet" href="{{ url(mix(Helper::determineLanguageDirection() === 'rtl' ? 'css/dist/bootstrap-table-rtl.css' : 'css/dist/bootstrap-table.css')) }}">
 
     {{-- Bootstrap's default a:hover paints links Bootstrap-blue on hover.
          For the advanced-search "clear all" pill and the individual
@@ -340,7 +340,7 @@
             // A nested layout would leave orphan outer wells behind on each
             // re-render and stack up.
             $anchor.after(
-                '<div class="row table-load-error" style="padding-left: 5px;right: 5px;"><div class="well well-sm "' +
+                '<div class="row table-load-error" style="padding-inline-start: 5px;right: 5px;"><div class="well well-sm "' +
                 ' role="alert" aria-live="polite"' +
                 ' style="margin: 10px; position: relative; z-index: 5; text-align: center;">' +
                 options.innerHtml +
@@ -407,7 +407,7 @@
                     return advancedSearchSearchText;
                 },
                 formatAdvancedCancelButton: function () {
-                    return $.fn.bootstrapTable.defaults.formatClearSearch();
+                    return @json(trans('general.clear_search'));
                 },
                 formatAdvancedSearchOperator: function () {
                     return advancedSearchOperatorLabel;
@@ -536,7 +536,7 @@
                 // pill.
                 this.columns.forEach(c => colMap[c.field] = $('<div/>').html(c.title || c.field).text().trim());
                 var op = this.getAdvancedSearchOperator();
-                var html = '<span class="label label-warning" style="font-size: 12px; margin-right:6px;display:inline-block;margin-bottom:6px; padding: 4px;">' +
+                var html = '<span class="label label-warning" style="font-size: 12px; margin-inline-end:6px;display:inline-block;margin-bottom:6px; padding: 4px;">' +
                     advancedSearchOperatorLabel + ': ' + (op === 'or' ? advancedSearchOrText : advancedSearchAndText) + '</span>';
 
                 // Advanced-filter widget registry. The per-table JS that
@@ -611,40 +611,40 @@
 
                     if (isBoolean) {
                         var boolDisplay = /^(1|true|yes)$/i.test(rawValue) ? advancedSearchYesText : advancedSearchNoText;
-                        html += '<span class="label label-primary" style="font-size: 12px; margin-right:6px;display:inline-block;margin-bottom:6px; padding: 4px;"><b>' +
+                        html += '<span class="label label-primary" style="font-size: 12px; margin-inline-end:6px;display:inline-block;margin-bottom:6px; padding: 4px;"><b>' +
                             safeLabel + ':</b> ' + escapeAdvancedSearchValue(boolDisplay) +
                             ' <a href="javascript:void(0)" class="snipe-advanced-search-tag-remove" data-field="' + safeField +
-                            '" style="font-size: 12px; margin-right:6px;display:inline-block;color:#fff;text-decoration:none;">&times;</a></span>';
+                            '" style="font-size: 12px; margin-inline-end:6px;display:inline-block;color:#fff;text-decoration:none;">&times;</a></span>';
                     } else if (isNumericRange) {
                         var numericBits = [];
                         if (numericGt !== null) { numericBits.push('> ' + numericGt); }
                         if (numericLt !== null) { numericBits.push('< ' + numericLt); }
-                        html += '<span class="label label-primary" style="font-size: 12px; margin-right:6px;display:inline-block;margin-bottom:6px; padding: 4px;"><b>' +
+                        html += '<span class="label label-primary" style="font-size: 12px; margin-inline-end:6px;display:inline-block;margin-bottom:6px; padding: 4px;"><b>' +
                             safeLabel + ':</b> ' + escapeAdvancedSearchValue(numericBits.join(', ')) +
                             ' <a href="javascript:void(0)" class="snipe-advanced-search-tag-remove" data-field="' + safeField +
-                            '" style="font-size: 12px; margin-right:6px;display:inline-block;color:#fff;text-decoration:none;">&times;</a></span>';
+                            '" style="font-size: 12px; margin-inline-end:6px;display:inline-block;color:#fff;text-decoration:none;">&times;</a></span>';
                     } else if (dateRangeMatch) {
                         var startDate = dateRangeMatch[1] || '…';
                         var endDate = dateRangeMatch[2] || '…';
                         var dateRangeDisplay = startDate + ' – ' + endDate;
-                        html += '<span class="label label-primary" style="font-size: 12px; margin-right:6px;display:inline-block;margin-bottom:6px; padding: 4px;"><b>' +
+                        html += '<span class="label label-primary" style="font-size: 12px; margin-inline-end:6px;display:inline-block;margin-bottom:6px; padding: 4px;"><b>' +
                             safeLabel + ':</b> ' + escapeAdvancedSearchValue(dateRangeDisplay) +
                             ' <a href="javascript:void(0)" class="snipe-advanced-search-tag-remove" data-field="' + safeField +
-                            '" style="font-size: 12px; margin-right:6px;display:inline-block;color:#fff;text-decoration:none;">&times;</a></span>';
+                            '" style="font-size: 12px; margin-inline-end:6px;display:inline-block;color:#fff;text-decoration:none;">&times;</a></span>';
                     } else if (isMultiTerm) {
                         var pillCap = parseInt(_this.$el.data('advanced-search-pill-cap'), 10);
                         if (isNaN(pillCap) || pillCap <= 0) {
                             pillCap = defaultAdvancedSearchPillCap;
                         }
                         var visibleParts = parts.slice(0, pillCap);
-                        var inner = '<span style="font-size:12px;font-weight:bold;margin-right:4px;align-self:center;">' + safeLabel + ':</span>';
+                        var inner = '<span style="font-size:12px;font-weight:bold;margin-inline-end:4px;align-self:center;">' + safeLabel + ':</span>';
                         visibleParts.forEach(function (id) {
                             var termLabel = (map && map[id]) ? map[id] : id;
                             var safeTermText = escapeAdvancedSearchValue(termLabel);
                             var safeTermIdAttr = escapeAdvancedSearchAttr(id);
                             inner += '<span class="label label-primary" style="font-size:12px;font-weight:normal;margin:2px;padding:3px 6px;display:inline-flex;align-items:center;">' +
                                 safeTermText +
-                                ' <a href="javascript:void(0)" class="snipe-advanced-search-term-remove" data-field="' + safeField + '" data-term-id="' + safeTermIdAttr + '" style="color:#fff;text-decoration:none;margin-left:6px;">&times;</a>' +
+                                ' <a href="javascript:void(0)" class="snipe-advanced-search-term-remove" data-field="' + safeField + '" data-term-id="' + safeTermIdAttr + '" style="color:#fff;text-decoration:none;margin-inline-start:6px;">&times;</a>' +
                                 '</span>';
                         });
                         if (parts.length > pillCap) {
@@ -655,13 +655,13 @@
                                 escapeAdvancedSearchValue(moreText) +
                                 '</a>';
                         }
-                        html += '<span style="display:inline-flex;flex-wrap:wrap;align-items:center;max-width:90vw;margin-right:12px;margin-bottom:6px;">' + inner + '</span>';
+                        html += '<span style="display:inline-flex;flex-wrap:wrap;align-items:center;max-width:90vw;margin-inline-end:12px;margin-bottom:6px;">' + inner + '</span>';
                     } else {
                         var displayValue = resolveFilterLabel(f, filters[f]);
-                        html += '<span class="label label-primary" style="font-size: 12px; margin-right:6px;display:inline-block;margin-bottom:6px; padding: 4px;"><b>' +
+                        html += '<span class="label label-primary" style="font-size: 12px; margin-inline-end:6px;display:inline-block;margin-bottom:6px; padding: 4px;"><b>' +
                             safeLabel + ':</b> ' + escapeAdvancedSearchValue(displayValue) +
                             ' <a href="javascript:void(0)" class="snipe-advanced-search-tag-remove" data-field="' + safeField +
-                            '" style="font-size: 12px; margin-right:6px;display:inline-block;color:#fff;text-decoration:none;">&times;</a></span>';
+                            '" style="font-size: 12px; margin-inline-end:6px;display:inline-block;color:#fff;text-decoration:none;">&times;</a></span>';
                     }
                 });
 
@@ -672,8 +672,8 @@
                 html += '<a href="javascript:void(0)" class="label label-danger snipe-advanced-search-tags-clear-all"' +
                     ' title="' + safeClearAllLabel + '"' +
                     ' aria-label="' + safeClearAllLabel + '"' +
-                    ' style="font-size: 12px; margin-right:6px; display:inline-block; margin-bottom:6px; color:#fff; text-decoration:none; cursor:pointer; padding: 4px;">' +
-                    '<i class="fas fa-trash" aria-hidden="true" style="margin-right:4px;"></i>' + safeClearAllLabel +
+                    ' style="font-size: 12px; margin-inline-end:6px; display:inline-block; margin-bottom:6px; color:#fff; text-decoration:none; cursor:pointer; padding: 4px;">' +
+                    '<i class="fas fa-trash" aria-hidden="true" style="margin-inline-end:4px;"></i>' + safeClearAllLabel +
                     '</a>';
 
                 $tagContainer
@@ -798,7 +798,7 @@
                     <div class="form-group row">
                         <label class="col-sm-4 control-label">${this.options.formatAdvancedSearchOperator()}</label>
                         <div class="col-sm-6" style="padding-top:7px;">
-                            <label class="radio-inline" style="margin-right:16px;vertical-align:middle;">
+                            <label class="radio-inline" style="margin-inline-end:16px;vertical-align:middle;">
                                 <input type="radio" name="__advanced_search_operator" value="and" style="vertical-align:middle;"${operator === 'and' ? ' checked' : ''}>&nbsp;&nbsp;<span style="vertical-align:middle;">${advancedSearchAndText}</span>
                             </label>
                             <label class="radio-inline" style="vertical-align:middle;">
@@ -1345,7 +1345,7 @@
                     return advancedSearchSearchText;
                 },
                 formatAdvancedCancelButton: function () {
-                    return $.fn.bootstrapTable.defaults.formatClearSearch();
+                    return @json(trans('general.clear_search'));
                 },
                 formatAdvancedSearchOperator: function () {
                     return advancedSearchOperatorLabel;
@@ -1454,7 +1454,7 @@
                         renderBootstrapTableLoadErrorCallout({
                             wrap: $wrap,
                             innerHtml:
-                                '<i class="fa fa-exclamation-triangle text-warning" aria-hidden="true" style="margin-right: 6px;"></i>' +
+                                '<i class="fa fa-exclamation-triangle text-warning" aria-hidden="true" style="margin-inline-end: 6px;"></i>' +
                                 $('<div/>').text(@json(trans('table.load_error_session_expired'))).html(),
                         });
                         window.setTimeout(function () {
@@ -1476,7 +1476,7 @@
                         wrap: $wrap,
                         innerHtml:
                             '<div style="font-size: 1.35em;">' +
-                            '<i class="fa fa-exclamation-triangle text-warning" aria-hidden="true" style="margin-right: 6px;"></i>' +
+                            '<i class="fa fa-exclamation-triangle text-warning" aria-hidden="true" style="margin-inline-end: 6px;"></i>' +
                             '<strong>' + $('<div/>').text(@json(trans('table.load_error_title'))).html() + '</strong>' +
                             '</div>' +
                             '<div style="margin-top: 8px;">' +
@@ -2618,7 +2618,7 @@
         if ($paginationDetail.length && !document.getElementById(rawCountId)) {
             var $selectedCount = $('<span/>', {
                 id: rawCountId,
-                style: 'display:none; float:left; margin-top:10px; margin-bottom:10px; margin-left:10px; line-height:34px;'
+                style: 'display:none; float:inline-start; margin-top:10px; margin-bottom:10px; margin-inline-start:10px; line-height:34px;'
             });
             $selectedCount.append(document.createTextNode('— '));
             $selectedCount.append($('<span/>', { 'class': 'badge', text: '0' }));

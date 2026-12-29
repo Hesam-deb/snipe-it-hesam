@@ -180,7 +180,7 @@
                                             {{ trans('general.na_no_purchase_date') }}
                                         @endif
                                         @if ($asset->eol_explicit =='1')
-                                            <span data-tooltip="true" data-placement="top" data-title="Explicit EOL" title="Explicit EOL">
+                                            <span data-tooltip="true" data-placement="top" data-title="{{ trans('general.explicit_eol') }}" title="{{ trans('general.explicit_eol') }}">
                                                 <x-icon type="warning" class="text-primary"/>
                                             </span>
                                         @endif
@@ -338,7 +338,7 @@
 
                             <x-well class="well-sm">
                                 <div class="well-display">
-                                    <x-data-row icon_type="maintenances" label="Active Maintenances" align="right">
+                                    <x-data-row icon_type="maintenances" :label="trans('general.active_maintenances')" align="right">
                                         {{ $asset->maintenances()->active()->count() }}
                                     </x-data-row>
 
@@ -375,7 +375,7 @@
 
                             @if ($snipeSettings->isQrEnabled())
                                 <div class="col-md-12 text-center asset-qr-img" style="padding-top: 15px;">
-                                    <img src="{{ route('qr_code/common', ['object_type' => 'hardware', 'id' => $asset->id]) }}" class="img-thumbnail" style="height: 150px; width: 150px; margin-right: 10px;" alt="QR code for {{ $asset->getDisplayNameAttribute() }}">
+                                    <img src="{{ route('qr_code/common', ['object_type' => 'hardware', 'id' => $asset->id]) }}" class="img-thumbnail" style="height: 150px; width: 150px; margin-inline-end: 10px;" alt="QR code for {{ $asset->getDisplayNameAttribute() }}">
                                 </div>
                             @endif
 

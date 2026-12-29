@@ -47,7 +47,7 @@
             <div class="form-group {{ $errors->has('checkin_at') ? 'has-error' : '' }}">
                 <label for="checkin_at" class="col-md-3 control-label">{{ trans('admin/hardware/form.checkin_date') }}</label>
                 <div class="col-md-7">
-                    <div class="input-group col-md-5 required" style="padding-left: 0">
+                    <div class="input-group col-md-5 required" style="padding-inline-start: 0">
                         <x-input.datepicker
                             name="checkin_at"
                             id="checkin_at"

@@ -128,7 +128,7 @@
                                                 {!! trans('admin/settings/general.webhook_test',['app' => ucwords($webhook_selected) ]) !!}
                                         </a>
                                         <div wire:loading>
-                                            <span style="padding-left: 5px; font-size: 20px">
+                                            <span style="padding-inline-start: 5px; font-size: 20px">
                                                 <i class="fas fa-spinner fa-spin" aria-hidden="true"></i>
                                             </span>
                                         </div>

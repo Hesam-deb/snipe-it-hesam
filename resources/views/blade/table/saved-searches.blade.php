@@ -301,9 +301,9 @@
                 var escapedRawName = $('<div>').text(row.name).html();
                 var $row = $(
                     '<li class="js-saved-searches-row" data-id="' + row.id + '" data-name="' + escapedRawName + '" data-query="' + $('<div>').text(row.query_string || '').html() + '">' +
-                    '<a href="javascript:void(0)" class="js-saved-searches-load" style="padding-right:68px;position:relative;">' + escapedName +
-                    '<i class="fa fa-pencil js-saved-searches-rename" title="' + renameLabel + '" aria-label="' + renameLabel + '" style="position:absolute;right:36px;top:50%;transform:translateY(-50%);color:#fff;"></i>' +
-                    '<i class="fa fa-trash js-saved-searches-delete" title="' + confirmLabel + '" aria-label="' + confirmLabel + '" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);color:#fff;"></i>' +
+                    '<a href="javascript:void(0)" class="js-saved-searches-load" style="padding-inline-end:68px;position:relative;">' + escapedName +
+                    '<i class="fa fa-pencil js-saved-searches-rename" title="' + renameLabel + '" aria-label="' + renameLabel + '" style="position:absolute;inset-inline-end:36px;top:50%;transform:translateY(-50%);color:#fff;"></i>' +
+                    '<i class="fa fa-trash js-saved-searches-delete" title="' + confirmLabel + '" aria-label="' + confirmLabel + '" style="position:absolute;inset-inline-end:12px;top:50%;transform:translateY(-50%);color:#fff;"></i>' +
                     '</a></li>',
                 );
                 $menu.append($row);

@@ -36,7 +36,8 @@
     @include('partials.theme-mode-preflight')
 
     {{-- stylesheets --}}
-    <link rel="stylesheet" href="{{ url(mix('css/dist/all.css')) }}">
+    <link rel="stylesheet" href="{{ url(mix(Helper::determineLanguageDirection() === 'rtl' ? 'css/dist/all-rtl.css' : 'css/dist/all.css')) }}">
+    <link rel="stylesheet" href="{{ url('css/dist/vazirmatn/vazirmatn.css') }}">
 
     {{-- page level css --}}
     @stack('css')
@@ -389,7 +390,7 @@
                 <!-- sidebar: style can be found in sidebar.less -->
                 <section class="sidebar">
                     <!-- sidebar menu: : style can be found in sidebar.less -->
-                    <ul class="sidebar-menu" data-widget="tree" {{ \App\Helpers\Helper::determineLanguageDirection() == 'rtl' ? 'style="margin-right:12px' : '' }}>
+                    <ul class="sidebar-menu" data-widget="tree">
                         @can('admin')
                             <li {!! (\request()->route()->getName()=='home' ? ' class="active" aria-current="page"' : '') !!} class="firstnav">
                                 <a href="{{ route('home') }}">
@@ -930,7 +931,7 @@
                             <h1 class="pull-left pagetitle" style="font-size: 22px; margin-top: 5px;">
 
                                 @if (Breadcrumbs::has() && (Breadcrumbs::current()->count() > 1))
-                                    <ul style="padding-left: 0;">
+                                    <ul style="padding-inline-start: 0;">
 
                                     @foreach (Breadcrumbs::current() as $crumbs)
                                         @if ($crumbs->url() && !$loop->last)
@@ -1121,6 +1122,9 @@
 
         {{-- Javascript files --}}
         <script src="{{ url(mix('js/dist/all.js')) }}" nonce="{{ csrf_token() }}"></script>
+        @if (\App\Support\Jalali\Jalali::isJalaliFormat($snipeSettings->date_display_format))
+            @include('partials.jalali-datepicker')
+        @endif
         <script src="{{ url('js/select2/i18n/'.Helper::mapBackToLegacyLocale(app()->getLocale()).'.js') }}"></script>
 
         {{-- Page level javascript --}}

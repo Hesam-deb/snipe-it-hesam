@@ -30,7 +30,7 @@
                     <td>{{ trans('documents.types.'.$document->type) }}</td>
                     <td><x-document-status :status="$document->status" :expired="(bool) $document->replaced_by_id" /></td>
                     <td><bdi dir="ltr">{{ count($progress['obtained']) }} / {{ count($progress['required']) }}</bdi></td>
-                    <td>{{ $document->created_at }}</td>
+                    <td>{{ Helper::getFormattedDateObject($document->created_at, 'datetime', false) }}</td>
                 </tr>
             @empty
                 <tr><td colspan="5">{{ trans('documents.general.no_documents') }}</td></tr>

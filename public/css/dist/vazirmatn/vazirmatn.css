@@ -1,0 +1,9 @@
+/* Vazirmatn, SIL Open Font License 1.1 (see OFL.txt). Default font of the interface; load it after all.css. */
+@font-face { font-family: Vazirmatn; font-weight: 400; font-display: swap; src: url(Vazirmatn-Regular.ttf) format("truetype"); }
+@font-face { font-family: Vazirmatn; font-weight: 500; font-display: swap; src: url(Vazirmatn-Medium.ttf) format("truetype"); }
+@font-face { font-family: Vazirmatn; font-weight: 700; font-display: swap; src: url(Vazirmatn-Bold.ttf) format("truetype"); }
+
+body, h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6,
+.tooltip, .popover, .main-header .logo, .timeline > li > .timeline-item > .timeline-header {
+    font-family: Vazirmatn, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}

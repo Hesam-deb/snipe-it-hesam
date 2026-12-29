@@ -31,7 +31,7 @@
     <form
         method="POST"
         action="{{ route('settings.adapters.refresh_groups', $adapter->name()) }}"
-        style="margin-bottom: 15px; text-align: right;"
+        style="margin-bottom: 15px; text-align: end;"
     >
         @csrf
         <button
@@ -52,7 +52,7 @@
     <form
         method="POST"
         action="{{ route('settings.adapters.refresh_custom_fields', $adapter->name()) }}"
-        style="margin-bottom: 15px; text-align: right;"
+        style="margin-bottom: 15px; text-align: end;"
     >
         @csrf
         <button

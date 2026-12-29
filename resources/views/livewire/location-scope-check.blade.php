@@ -39,7 +39,7 @@
              (network hiccup, blob memory limit, etc.). --}}
         <a href="{{ route('settings.general.location_scoping_report') }}"
            class="btn btn-sm btn-default"
-           style="margin-left: 6px;"
+           style="margin-inline-start: 6px;"
            x-data="{
                loading: false,
                async fetchReport(event) {

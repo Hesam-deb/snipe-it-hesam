@@ -21,7 +21,7 @@
         {{ $label ?? trans('general.quantity') }}
     </label>
     <div class="col-md-9">
-        <div class="col-md-3" style="padding-left: 0">
+        <div class="col-md-3" style="padding-inline-start: 0">
             <input
                 class="form-control"
                 type="number"
@@ -36,7 +36,7 @@
                 @required($item && Helper::checkIfRequired($item, $name))
             />
         </div>
-        <div class="col-md-12" style="padding-left: 0">
+        <div class="col-md-12" style="padding-inline-start: 0">
             <x-form.error :name="$name" />
             @if ($help_text)
                 <x-form.help :name="$name" :icon="$help_icon">{{ $help_text }}</x-form.help>

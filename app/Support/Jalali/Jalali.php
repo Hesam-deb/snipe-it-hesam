@@ -3,6 +3,7 @@
 namespace App\Support\Jalali;
 
 use Carbon\Carbon;
+use DateTimeInterface;
 use InvalidArgumentException;
 
 /**
@@ -20,6 +21,21 @@ class Jalali
         7 => 'Mehr', 8 => 'Aban', 9 => 'Azar',
         10 => 'Dey', 11 => 'Bahman', 12 => 'Esfand',
     ];
+
+    public const MONTHS_FA = [
+        1 => 'فروردین', 2 => 'اردیبهشت', 3 => 'خرداد',
+        4 => 'تیر', 5 => 'مرداد', 6 => 'شهریور',
+        7 => 'مهر', 8 => 'آبان', 9 => 'آذر',
+        10 => 'دی', 11 => 'بهمن', 12 => 'اسفند',
+    ];
+
+    private const DIGITS_FA = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+
+    /** Site date formats that start with this show the Jalali calendar, e.g. "jalali Y/m/d". */
+    private const FORMAT_PREFIX = 'jalali ';
+
+    /** Puts a Gregorian format after the Jalali one, to show both: "jalali Y/m/d + Y/m/d". */
+    private const BOTH_SEPARATOR = ' + ';
 
     /** @var int[] days before each Gregorian month (non-leap) */
     private const G_DM = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
@@ -148,6 +164,63 @@ class Jalali
     }
 
     /**
+     * Is this site date format (settings.date_display_format) a Jalali one?
+     */
+    public static function isJalaliFormat(?string $format): bool
+    {
+        return str_starts_with((string) $format, self::FORMAT_PREFIX);
+    }
+
+    /**
+     * Does this site date format show the Gregorian date next to the Jalali one?
+     */
+    public static function showsBoth(?string $format): bool
+    {
+        return self::isJalaliFormat($format) && str_contains($format, self::BOTH_SEPARATOR);
+    }
+
+    /**
+     * Format a date the way the site settings ask for, Jalali or Gregorian.
+     * Jalali dates use Persian month names and digits when the page is in Persian.
+     */
+    public static function display(DateTimeInterface $date, string $dateFormat, string $timeFormat = ''): string
+    {
+        if (! self::isJalaliFormat($dateFormat)) {
+            return $date->format(trim($dateFormat.' '.$timeFormat));
+        }
+
+        [$jalaliFormat, $gregorianFormat] = explode(self::BOTH_SEPARATOR, substr($dateFormat, strlen(self::FORMAT_PREFIX)), 2) + [1 => null];
+        // The Gregorian date keeps Latin digits, which also tells the two apart on Persian pages.
+        $gregorian = $gregorianFormat === null ? '' : ' ('.$date->format($gregorianFormat).')';
+
+        $text = self::format(Carbon::instance($date), $jalaliFormat);
+        if ($timeFormat !== '') {
+            $text .= ' '.$date->format($timeFormat);
+        }
+
+        if (! str_starts_with(app()->getLocale(), 'fa')) {
+            return $text.$gregorian;
+        }
+
+        return strtr($text, array_combine(self::MONTHS, self::MONTHS_FA) + self::DIGITS_FA
+            + [' AM' => ' ق.ظ', 'AM' => ' ق.ظ', ' PM' => ' ب.ظ', 'PM' => ' ب.ظ']).$gregorian;
+    }
+
+    /**
+     * Turn a typed or imported Jalali date (۱۴۰۵/۱۰/۰۷ or 1405-10-07 14:30) into a Gregorian one.
+     * A Gregorian date in brackets after it is dropped. Anything that is not a Jalali date comes back unchanged.
+     */
+    public static function toGregorianInput(string $value): string
+    {
+        $latin = strtr($value, array_flip(self::DIGITS_FA) + ['٤' => '4', '٥' => '5', '٦' => '6']);
+        if (! preg_match('~^\s*(1[34]\d\d)[/-](\d{1,2})[/-](\d{1,2})([^(]*)(\(.*\))?\s*$~s', $latin, $parts)) {
+            return $value;
+        }
+
+        return self::parse("{$parts[1]}/{$parts[2]}/{$parts[3]}")->format('Y-m-d').strtr(rtrim($parts[4]), ['ق.ظ' => 'AM', 'ب.ظ' => 'PM']);
+    }
+
+    /**
      * Convert a Jalali date string (e.g. 1405/07/01) to a Carbon instance.
      */
     public static function parse(string $jalaliDate, string $separator = '/'): Carbon
@@ -158,6 +231,9 @@ class Jalali
         }
 
         [$gy, $gm, $gd] = self::toGregorian($parts[0], $parts[1], $parts[2]);
+        if (self::toJalali($gy, $gm, $gd) !== $parts) {
+            throw new InvalidArgumentException("Invalid Jalali date: {$jalaliDate}");
+        }
 
         return Carbon::create($gy, $gm, $gd);
     }

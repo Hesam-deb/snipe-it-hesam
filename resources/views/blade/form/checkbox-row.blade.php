@@ -158,7 +158,7 @@
     @endif
 
     @if ($info_tooltip_text)
-        <div class="col-md-1 text-left" style="padding-left:0; margin-top: 5px;">
+        <div class="col-md-1 text-left" style="padding-inline-start:0; margin-top: 5px;">
             <x-form.tooltip>
                 {{ $info_tooltip_text }}
             </x-form.tooltip>

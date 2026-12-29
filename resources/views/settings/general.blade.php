@@ -288,7 +288,7 @@
                                     <label for="login_note" class="col-md-3 control-label">{{ trans('admin/settings/general.test_mail') }}</label>
 
                                     <div class="col-md-8" id="mailtestrow">
-                                        <a class="btn btn-default btn-sm pull-left{{ (config('mail.reply_to.address') == '') ? ' disabled' : '' }}" id="mailtest" style="margin-right: 10px;">
+                                        <a class="btn btn-default btn-sm pull-left{{ (config('mail.reply_to.address') == '') ? ' disabled' : '' }}" id="mailtest" style="margin-inline-end: 10px;">
                                             {{ trans('admin/settings/general.mail_test') }}</a>
                                         <span id="mailtesticon" role="status" aria-live="polite" aria-atomic="true"></span>
                                         <span id="mailtestresult"></span>

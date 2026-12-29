@@ -946,7 +946,7 @@ class SettingsController extends Controller
                 'filename' => basename($file),
                 'filesize' => Setting::fileSizeConvert($disk->size($file)),
                 'modified_value' => $file_timestamp,
-                'modified_display' => date($settings->date_display_format.' '.$settings->time_display_format, $file_timestamp),
+                'modified_display' => Helper::getFormattedDateObject(date('Y-m-d H:i:s', $file_timestamp), 'datetime', false),
             ];
         }
 

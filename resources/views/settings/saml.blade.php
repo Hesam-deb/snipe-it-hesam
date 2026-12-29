@@ -92,7 +92,7 @@
                         <x-slot:input>
                             <input class="form-control" readonly name="saml_sp_metadata_url" type="text" value="{{ route('saml.metadata') }}" id="saml_sp_metadata_url">
                             <p class="help-block">
-                                <a href="{{ route('saml.metadata') }}" target="_blank" class="btn btn-theme" style="margin-right: 5px;">{{ trans('admin/settings/general.saml_download') }}</a>
+                                <a href="{{ route('saml.metadata') }}" target="_blank" class="btn btn-theme" style="margin-inline-end: 5px;">{{ trans('admin/settings/general.saml_download') }}</a>
                             </p>
                         </x-slot:input>
                     </x-form.row>

@@ -486,11 +486,11 @@
                    same. Scoped to the hidden source select's sibling so
                    no other select2 on the page is touched. */
                 select.js-icon-select + .select2-container .select2-selection__rendered {
-                    padding-left: 0 !important;
+                    padding-inline-start: 0 !important;
                 }
 
                 select.js-icon-select + .select2-container .select2-selection--single {
-                    padding-left: 8px !important;
+                    padding-inline-start: 8px !important;
                 }
             </style>
         @endpush
@@ -950,7 +950,7 @@
 
                         <div class="col-md-12">
                             {{-- Copy-to-clipboard --}}
-                            <div style="float: right; margin-bottom: 4px;">
+                            <div style="float: inline-end; margin-bottom: 4px;">
                                 <x-copy-to-clipboard copy_what="sync-diagnostic-{{ $slug }}"/>
                             </div>
                             <pre

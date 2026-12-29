@@ -84,5 +84,7 @@
     "/js/dist/bootstrap-table-en-US.min.js": "/js/dist/bootstrap-table-en-US.min.js?id=6d0de12d91548ba2cd80b868838ce5fa",
     "/js/dist/Chart.min.js": "/js/dist/Chart.min.js?id=9b1ae20c4c7048d6e4a1b2e1aee7fb31",
     "/css/dist/bootstrap-table.css": "/css/dist/bootstrap-table.css?id=9def0b5d3b891ac3669b3b7aa7e805ce",
-    "/js/dist/bootstrap-table.js": "/js/dist/bootstrap-table.js?id=e646a2947d942c147462789f97d23566"
+    "/js/dist/bootstrap-table.js": "/js/dist/bootstrap-table.js?id=e646a2947d942c147462789f97d23566",
+    "/css/dist/all-rtl.css": "/css/dist/all-rtl.css?id=d64d16102ebca3fdba0bf6c30cfaccfe",
+    "/css/dist/bootstrap-table-rtl.css": "/css/dist/bootstrap-table-rtl.css?id=31ad529ecd92356f8677ad68a2e39729"
 }

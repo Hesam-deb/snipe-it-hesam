@@ -91,7 +91,7 @@
          historical currency handling is squishy already). Placeholder hints
          at the system default without stamping it. --}}
     <div class="row" id="adjustQuantityCostRow">
-        <x-form.row class="col-md-8" style="padding-right: 5px;" name="unit_cost" :label="trans('general.unit_cost')">
+        <x-form.row class="col-md-8" style="padding-inline-end: 5px;" name="unit_cost" :label="trans('general.unit_cost')">
             <x-slot:input>
                 <input
                     type="number"
@@ -104,7 +104,7 @@
                 >
             </x-slot:input>
         </x-form.row>
-        <x-form.row class="col-md-4" style="padding-left: 5px;" name="currency" :label="trans('general.currency_text')">
+        <x-form.row class="col-md-4" style="padding-inline-start: 5px;" name="currency" :label="trans('general.currency_text')">
             <x-slot:input>
                 <x-input.currency-select
                     name="currency"

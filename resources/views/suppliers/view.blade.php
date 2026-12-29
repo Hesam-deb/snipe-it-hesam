@@ -119,28 +119,28 @@
     <div class="visible-print">
         <table style="margin-top: 80px;" class="signature-boxes">
             <tr>
-                <td style="padding-right: 10px; vertical-align: top; font-weight: bold;">{{ trans('general.signed_off_by') }}:</td>
-                <td style="padding-right: 10px; vertical-align: top;">______________________________________</td>
-                <td style="padding-right: 10px; vertical-align: top;">______________________________________</td>
+                <td style="padding-inline-end: 10px; vertical-align: top; font-weight: bold;">{{ trans('general.signed_off_by') }}:</td>
+                <td style="padding-inline-end: 10px; vertical-align: top;">______________________________________</td>
+                <td style="padding-inline-end: 10px; vertical-align: top;">______________________________________</td>
                 <td>_____________</td>
             </tr>
             <tr style="height: 80px;">
                 <td></td>
-                <td style="padding-right: 10px; vertical-align: top;">{{ trans('general.name') }}</td>
-                <td style="padding-right: 10px; vertical-align: top;">{{ trans('general.signature') }}</td>
-                <td style="padding-right: 10px; vertical-align: top;">{{ trans('general.date') }}</td>
+                <td style="padding-inline-end: 10px; vertical-align: top;">{{ trans('general.name') }}</td>
+                <td style="padding-inline-end: 10px; vertical-align: top;">{{ trans('general.signature') }}</td>
+                <td style="padding-inline-end: 10px; vertical-align: top;">{{ trans('general.date') }}</td>
             </tr>
             <tr>
-                <td style="padding-right: 10px; vertical-align: top; font-weight: bold;">{{ trans('admin/users/table.manager') }}:</td>
-                <td style="padding-right: 10px; vertical-align: top;">______________________________________</td>
-                <td style="padding-right: 10px; vertical-align: top;">______________________________________</td>
+                <td style="padding-inline-end: 10px; vertical-align: top; font-weight: bold;">{{ trans('admin/users/table.manager') }}:</td>
+                <td style="padding-inline-end: 10px; vertical-align: top;">______________________________________</td>
+                <td style="padding-inline-end: 10px; vertical-align: top;">______________________________________</td>
                 <td>_____________</td>
             </tr>
             <tr>
                 <td></td>
-                <td style="padding-right: 10px; vertical-align: top;">{{ trans('general.name') }}</td>
-                <td style="padding-right: 10px; vertical-align: top;">{{ trans('general.signature') }}</td>
-                <td style="padding-right: 10px; vertical-align: top;">{{ trans('general.date') }}</td>
+                <td style="padding-inline-end: 10px; vertical-align: top;">{{ trans('general.name') }}</td>
+                <td style="padding-inline-end: 10px; vertical-align: top;">{{ trans('general.signature') }}</td>
+                <td style="padding-inline-end: 10px; vertical-align: top;">{{ trans('general.date') }}</td>
                 <td></td>
             </tr>
 

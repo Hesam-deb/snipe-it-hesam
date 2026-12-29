@@ -66,7 +66,7 @@
                                     }
                                 @endphp
                                 @forelse($scopeList as $scope)
-                                    <span class="label label-info" style="margin-right: 4px;">{{ $scope }}</span>
+                                    <span class="label label-info" style="margin-inline-end: 4px;">{{ $scope }}</span>
                                 @empty
                                     <span class="label label-default" data-tooltip="true" title="{{ trans('account/general.pat_no_scopes_tooltip') }}">
                                         {{ trans('account/general.pat_no_scopes') }}

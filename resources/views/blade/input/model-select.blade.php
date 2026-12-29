@@ -54,7 +54,7 @@
         <div class="col-md-1 col-sm-1 text-left">
             @can('create', AssetModel::class)
                 <x-button.modal-add type="model" :target="$selectId"/>
-                <span class="mac_spinner" style="padding-left: 10px; color: green; display:none; width: 30px;">
+                <span class="mac_spinner" style="padding-inline-start: 10px; color: green; display:none; width: 30px;">
                     <i class="fas fa-spinner fa-spin" aria-hidden="true"></i>
                 </span>
             @endcan

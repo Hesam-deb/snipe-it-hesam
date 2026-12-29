@@ -161,7 +161,7 @@
                             <!-- begin side stats well column-->
                             <x-page-column class="col-md-4 col-sm-12">
 
-                                <x-well class="well-sm" style="padding-left: 15px;">
+                                <x-well class="well-sm" style="padding-inline-start: 15px;">
                                     <x-progressbar
                                         use_well="false"
                                         columns="12"

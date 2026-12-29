@@ -88,7 +88,7 @@
                   {{-- Datepicker widget on a plain TEXT column (allows the
                        field to be encrypted). Format DATE uses a separate
                        native-column path below. --}}
-                  <div class="input-group col-md-5" style="padding-left: 0px;">
+                  <div class="input-group col-md-5" style="padding-inline-start: 0px;">
                       <x-input.datepicker
                           id="{{ $field->db_column_name() }}"
                           name="{{ $field->db_column_name() }}"
@@ -101,7 +101,7 @@
                   {{-- Datetimepicker widget on a plain TEXT column (allows
                        the field to be encrypted). Format DATETIME uses a
                        separate native-column path below. --}}
-                  <div class="input-group col-md-6" style="padding-left: 0px;">
+                  <div class="input-group col-md-6" style="padding-inline-start: 0px;">
                       <x-input.datetimepicker
                           id="{{ $field->db_column_name() }}"
                           name="{{ $field->db_column_name() }}"
@@ -117,7 +117,7 @@
             <!-- Date field -->
                 @if ($field->format=='DATE')
 
-                        <div class="input-group col-md-5" style="padding-left: 0px;">
+                        <div class="input-group col-md-5" style="padding-inline-start: 0px;">
                             <x-input.datepicker
                                 id="{{ $field->db_column_name() }}"
                                 name="{{ $field->db_column_name() }}"
@@ -129,12 +129,12 @@
 
                 @elseif ($field->format=='DATETIME')
 
-                        {{-- Outer wrapper with inline padding-left: 0 to
+                        {{-- Outer wrapper with inline padding-inline-start: 0 to
                              match the DATE case above. Later duplicate
                              .input-group[class*="col-"] CSS rules re-apply
                              15px padding that would otherwise indent the
                              widget; the inline style forces it to zero. --}}
-                    <div class="input-group col-md-6" style="padding-left: 0px;">
+                    <div class="input-group col-md-6" style="padding-inline-start: 0px;">
                             <x-input.datetimepicker
                                 id="{{ $field->db_column_name() }}"
                                 name="{{ $field->db_column_name() }}"

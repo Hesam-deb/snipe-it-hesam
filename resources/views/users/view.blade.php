@@ -118,9 +118,9 @@
 
                                 <x-data-row :label="trans('general.username')" copy_what="username">
                                     @if ($user->isSuperUser())
-                                        <span class="label label-danger label-normal" data-tooltip="true" title="{{ trans('general.superuser_tooltip') }}"><x-icon type="superadmin" style="padding-right: 5px;"/>{{ $user->username }}</span>
+                                        <span class="label label-danger label-normal" data-tooltip="true" title="{{ trans('general.superuser_tooltip') }}"><x-icon type="superadmin" style="padding-inline-end: 5px;"/>{{ $user->username }}</span>
                                     @elseif ($user->hasAccess('admin'))
-                                        <span class="label label-warning label-normal" data-tooltip="true" title="{{ trans('general.admin_tooltip') }}"><x-icon type="superadmin" style="padding-right: 5px;"/>{{ $user->username }}</span>
+                                        <span class="label label-warning label-normal" data-tooltip="true" title="{{ trans('general.admin_tooltip') }}"><x-icon type="superadmin" style="padding-inline-end: 5px;"/>{{ $user->username }}</span>
                                     @else
                                         {{ $user->username }}
                                     @endif
@@ -149,11 +149,11 @@
                                 <x-data-row :label="trans('general.permissions')">
                                     @if ($user->isSuperUser())
                                         <span class="label label-danger label-normal" data-tooltip="true" title="{{ trans('general.superuser_tooltip') }}">
-                                            <x-icon type="superadmin" style="padding-right: 5px;"/>{{ trans('general.superuser') }}
+                                            <x-icon type="superadmin" style="padding-inline-end: 5px;"/>{{ trans('general.superuser') }}
                                         </span>
                                     @elseif ($user->hasAccess('admin'))
                                         <span class="label label-warning label-normal" data-tooltip="true" title="{{ trans('general.admin_tooltip') }}">
-                                            <x-icon type="superadmin" style="padding-right: 5px;"/>{{ trans('general.admin_user') }}
+                                            <x-icon type="superadmin" style="padding-inline-end: 5px;"/>{{ trans('general.admin_user') }}
                                         </span>
                                     @elseif (!empty($effectivePermissionsBySection))
                                         @foreach ($effectivePermissionsBySection as $section => $permissions)
@@ -234,7 +234,7 @@
                             @endif
 
 
-                            <x-well class="well-sm" style="padding-left: 15px;">
+                            <x-well class="well-sm" style="padding-inline-start: 15px;">
 
                                 @if($user->activated == '1')
                                     <x-icon type="checkmark" class="fa-fw text-success"/>
@@ -270,7 +270,7 @@
                                 @endif
 
                                 <x-icon type="api-key" class="fa-fw"/>
-                                {{ $user->tokens()->count() }} API Tokens
+                                {{ trans('general.api_tokens_count', ['count' => $user->tokens()->count()]) }}
                                 <br>
 
                                 @if($user->remote == '1')
@@ -309,7 +309,7 @@
 
                                 @if (auth()->user()->isSuperUser() && $user->twoFactorResettable())
                                     <!-- 2FA reset -->
-                                    <button type="button" class="btn btn-theme hidden-print btn-social btn-block" data-toggle="modal" data-target="#confirmTwoFactorResetModal" style="margin-right: 10px; margin-top: 10px;">
+                                    <button type="button" class="btn btn-theme hidden-print btn-social btn-block" data-toggle="modal" data-target="#confirmTwoFactorResetModal" style="margin-inline-end: 10px; margin-top: 10px;">
                                         <x-icon type="mobile" class="fa-fw"/>
                                         {{ trans('admin/settings/general.two_factor_reset') }}
                                     </button>
@@ -542,12 +542,12 @@
                         <x-button.delete :item="$user"/>
 
                         @can('delete', $user)
-                            <form action="{{ route('users/bulkedit') }}" method="POST" class="form-inline pull-right" style="display: inline; padding-right: 5px;">
+                            <form action="{{ route('users/bulkedit') }}" method="POST" class="form-inline pull-right" style="display: inline; padding-inline-end: 5px;">
                                 <!-- CSRF Token -->
                                 <input type="hidden" name="_token" value="{{ csrf_token() }}"/>
                                 <input type="hidden" name="bulk_actions" value="delete"/>
                                 <input type="hidden" name="ids[{{ $user->id }}]" value="{{ $user->id }}"/>
-                                <button class="btn btn-sm btn-danger hidden-print pull-right" style="margin-right: 3px;" data-tooltip="true" data-title="{{ trans('tooltips.checkin_all.user') }}">
+                                <button class="btn btn-sm btn-danger hidden-print pull-right" style="margin-inline-end: 3px;" data-tooltip="true" data-title="{{ trans('tooltips.checkin_all.user') }}">
                                     <x-icon type="checkin-and-delete" class="fa-fw"/>
                                 </button>
                             </form>
