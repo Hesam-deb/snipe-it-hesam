@@ -54,6 +54,69 @@ class ApiTest {
         listOf("", "1405/13/01", "1405/07/31", "2026-02-30", "8/10/1405").forEach { assertEquals(null, isoDate(it)) }
     }
 
+    @Test fun `turns every day into Jalali and back`() {
+        assertEquals("1405/10/08", jalali("2026-12-29")); assertEquals("1403/12/30", jalali("2025-03-20")); assertEquals("1405/01/01", jalali("2026-03-21"))
+        var day = java.time.LocalDate.of(1950, 1, 1)
+        while (day.year < 2100) { assertEquals(day.toString(), isoDate(jalali(day.toString())!!)); day = day.plusDays(1) }
+        listOf("", "2026-02-30", "0000-00-00", "text").forEach { assertEquals(null, jalali(it)) }
+        assertEquals(30, daysOf(1403, 12).size); assertEquals(29, daysOf(1404, 12).size); assertEquals(31, daysOf(2026, 12).size)
+    }
+
+    @Test fun `writes dates as chosen`() {
+        val j = JSONObject("""{"d":{"datetime":"2026-12-29 13:28:15","formatted":"site"},"e":null}""")
+        try {
+            val want = mapOf(Dates.SITE to "site", Dates.JALALI to "1405/10/08 13:28", Dates.GREGORIAN to "2026-12-29 13:28", Dates.BOTH to "1405/10/08 (2026-12-29) 13:28")
+            want.forEach { (style, text) -> dateStyle = style; assertEquals(text, j.date("d")); assertEquals("", j.date("e")); assertEquals("A-1", shownDate("A-1")) }
+            assertEquals("1405/10/08 (2026-12-29)", shownDate("2026-12-29 00:00:00"))
+            dateStyle = Dates.SITE
+            JSONObject("""{"d":{"date":"2026-12-29","formatted":"۱۴۰۵/۱۰/۰۸"}}""").date("d"); assertEquals("1405/10/08", typedDate("2026-12-29"))
+            JSONObject("""{"d":{"date":"2026-12-29","formatted":"29 Dec 2026"}}""").date("d"); assertEquals("2026-12-29", typedDate("2026-12-29"))
+        } finally { dateStyle = Dates.SITE; siteIsJalali = false }
+    }
+
+    @Test fun `reads what changed`() {
+        val h = JSONObject("""{"log_meta":{"Status":{"old":"[id: 2] A B","new":"[id: 3] C"},"notes":{"old":"","new":"x"},"same":{"old":"1","new":"1"},"reason":"y"}}""")
+        assertEquals(setOf(Change("Status", "A B", "C"), Change("notes", "", "x"), Change("reason", "", "y")), changesIn(h).toSet())
+        assertTrue(changesIn(JSONObject("""{"log_meta":null}""")).isEmpty() && changesIn(JSONObject("""{"log_meta":[]}""")).isEmpty())
+    }
+
+    @Test fun `says deployed only when somebody has it`() {
+        fun asset(holder: String, type: String, meta: String) = assetOf(JSONObject("""{"id":1,"assigned_to":$holder,"status_label":{"id":1,"name":"L","status_type":"$type","status_meta":"$meta"}}"""))
+        assertTrue(asset("""{"id":2,"name":"Sara","type":"user"}""", "deployable", "deployed").isDeployed)
+        assertFalse(asset("null", "deployable", "deployable").isDeployed)
+        assertFalse(asset("""{"id":2,"name":"Sara","type":"user"}""", "undeployable", "deployed").isDeployed)
+    }
+
+    @Test fun `pairs tags and serials of a batch`() {
+        fun scan(vararg codes: Pair<String, Boolean?>) = codes.fold(emptyList<NewRow>()) { rows, (c, isTag) -> placeCode(rows, c, isTag)!! }
+        val two = listOf(NewRow("T1", "S1"), NewRow("T2", "S2"))
+        assertEquals(two, scan("T1" to true, "S1" to false, "T2" to true, "S2" to false))
+        assertEquals(two, scan("S1" to false, "T1" to true, "T2" to true, "S2" to false))
+        assertEquals(two, scan("T1" to null, "S1" to null, "T2" to null, "S2" to null))
+        // A forgotten serial leaves a gap and shifts nothing.
+        assertEquals(listOf(NewRow("T1"), NewRow("T2", "S2")), scan("T1" to true, "T2" to true, "S2" to false))
+        assertEquals(listOf(NewRow("T1", closed = true), NewRow("T2", "S2")), listOf("S2" to false, "T2" to true).fold(listOf(NewRow("T1", closed = true))) { r, (c, k) -> placeCode(r, c, k)!! })
+        assertEquals(null, placeCode(two, "s1", false))
+    }
+
+    @Test fun `reads the device in a photo`() {
+        assertEquals(NewRow("T1", "S1", true), photoRow(listOf("S1" to false, "T1" to true, "s1" to false)))
+        assertEquals(NewRow("T1", "X", true), photoRow(listOf("X" to null, "T1" to true)))
+        assertEquals(NewRow("T1", "", true), photoRow(listOf("T1" to true, "S1" to false, "S2" to false)))
+        assertEquals(null, photoRow(listOf("X" to null))); assertEquals(null, photoRow(emptyList()))
+    }
+
+    @Test fun `reads a pasted list`() {
+        assertEquals(listOf(listOf("001", "S1"), listOf("002", "S2"), listOf("003")), pastedLines("Asset Tag,Serial\n001, \"S1\"\r\n\n002\tS2\n003\n"))
+        assertEquals(NewRow("001", "S1"), pairOf("001", "S1", true, false)); assertEquals(NewRow("001", "S1"), pairOf("S1", "001", false, true))
+        assertEquals(NewRow("001", "S1"), pairOf("S1", "001", null, true)); assertEquals(NewRow("001", "S1"), pairOf("001", "S1", null, null)); assertEquals(NewRow("001", "S1"), pairOf("001", "S1", false, false))
+    }
+
+    @Test fun `keeps the details of a batch`() {
+        val t = templateOf(JSONObject(Template(mapOf("notes" to "x"), mapOf("model_id" to Option(3, "M"), "company_id" to null), true, false, listOf("Model" to "M"), JSONObject().put("model_id", 3)).toJson().toString()))
+        assertEquals(Option(3, "M"), t.picks["model_id"]); assertEquals("x", t.fields["notes"]); assertTrue(t.requestable); assertEquals(listOf("Model" to "M"), t.summary); assertEquals(3, t.body.getInt("model_id"))
+    }
+
     @Test fun `tells tags from serials`() {
         val s = CodeShapes(listOf("000123" to "S5N0CV024605199", "020687" to "322521566333470012", "SHOP-1067" to "5CD1234567", "000700" to "000700", "7" to "123456789", "123456788" to ""))
         listOf("000999", "۰۲۱۰۰۰", "shop-2000", "3").forEach { assertEquals(it, true, s.isTag(it)) }

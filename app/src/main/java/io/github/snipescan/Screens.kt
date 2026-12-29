@@ -7,7 +7,10 @@ import android.util.Base64
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
@@ -153,6 +156,11 @@ fun HomeScreen() {
                     Tile(Icons.Default.AssignmentReturn, t(R.string.checkin), Color(0xFF0B6B5E)) { app.open(Screen.Batch(Mode.CHECKIN)) }
                     Tile(Icons.Default.FactCheck, t(R.string.audit), Color(0xFF7A4F00)) { app.open(Screen.Batch(Mode.AUDIT)) }
                 }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Tile(Icons.Default.LibraryAdd, t(R.string.add_many), Color(0xFF1F6B2A)) { app.open(app.addMany()) }
+                    Tile(Icons.Default.EditNote, t(R.string.edit_many), Color(0xFF7B3F80)) { app.open(Screen.EditMany()) }
+                    Spacer(Modifier.weight(1f))
+                }
                 Heading(t(R.string.browse))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Tile(Icons.Default.Devices, t(R.string.assets), Color(0xFF1F5A7A)) { app.open(Screen.Assets()) }
@@ -188,19 +196,23 @@ private val filters = listOf(
 )
 
 @Composable
-fun AssetsScreen(start: String) {
+fun AssetsScreen(screen: Screen.Assets) {
     val app = LocalApp.current
-    var show by rememberSaveable { mutableStateOf(start) }
+    var show by rememberSaveable { mutableStateOf(screen.filter) }
     var search by rememberSaveable { mutableStateOf("") }
     var choosing by remember { mutableStateOf(false) }
     val chosen = remember { mutableStateMapOf<String, Option>() }
-    OnScan(rememberOpenByCode())
+    val openCode = rememberOpenByCode()
+    val tick = rememberFinder(screen.chosen)
+    OnScan { if (screen.choosing) tick(listOf(it)) else openCode(it) }
+    BackHandler(screen.choosing) { screen.choosing = false; screen.chosen.clear() }
     if (choosing) AlertDialog({ choosing = false }, title = { Text(t(R.string.filter)) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
             filters.forEach { (key, name, list) -> Picker(t(name), list, chosen[key]) { if (it == null) chosen.remove(key) else chosen[key] = it } }
         }
     }, confirmButton = { TextButton({ choosing = false }) { Text(t(R.string.close)) } }, dismissButton = { TextButton({ chosen.clear() }) { Text(t(R.string.clear)) } })
-    Page(t(R.string.assets), actions = {
+    Page(t(R.string.assets), bottom = { if (screen.choosing) ChosenBar(screen.chosen) { screen.chosen.clear() } }, actions = {
+        IconButton({ screen.choosing = !screen.choosing; screen.chosen.clear() }) { Icon(if (screen.choosing) Icons.Default.Close else Icons.Default.Checklist, t(if (screen.choosing) R.string.stop_choosing else R.string.choose_several)) }
         BadgedBox({ if (chosen.isNotEmpty()) Badge { Text(chosen.size.toString()) } }, Modifier.padding(end = 8.dp)) { IconButton({ choosing = true }) { Icon(Icons.Default.FilterList, t(R.string.filter)) } }
     }) {
         Hero { SearchField(t(R.string.search), search, { search = it }) }
@@ -211,13 +223,15 @@ fun AssetsScreen(start: String) {
         }
         val path = if (show == "due") "hardware/audit/due-or-overdue?" else "hardware?" + if (show.isEmpty()) "" else "status=$show&"
         val by = filters.mapNotNull { (key, _, _) -> chosen[key]?.let { "$key=${it.id}&" } }.joinToString("")
-        AssetList("$path${by}search=${enc(latinDigits(search))}", wait = search.isNotEmpty()) { app.open(Screen.Detail(it.id)) }
+        AssetList("$path${by}search=${enc(latinDigits(search))}", wait = search.isNotEmpty(), ticked = if (screen.choosing) ({ a -> screen.chosen.any { it.id == a.id } }) else null) { a ->
+            if (!screen.choosing) app.open(Screen.Detail(a.id)) else if (!screen.chosen.removeAll { it.id == a.id }) screen.chosen.add(a)
+        }
     }
 }
 
 @Composable
-fun AssetList(path: String, wait: Boolean = false, onClick: (Asset) -> Unit) =
-    Rows(path, wait) { j -> val a = remember(j) { assetOf(j) }; AssetRow(a) { onClick(a) } }
+fun AssetList(path: String, wait: Boolean = false, ticked: ((Asset) -> Boolean)? = null, onClick: (Asset) -> Unit) =
+    Rows(path, wait) { j -> val a = remember(j) { assetOf(j) }; AssetRow(a, ticked?.invoke(a)) { onClick(a) } }
 
 @Composable
 fun DetailScreen(id: Int) {
@@ -230,16 +244,25 @@ fun DetailScreen(id: Int) {
     }) {
         Show(asset) { a ->
             Column(Modifier.fillMaxSize()) {
-              Hero {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Column(Modifier.weight(1f), Arrangement.spacedBy(8.dp)) {
-                        Text(a.title, style = MaterialTheme.typography.headlineSmall)
-                        StatusChip(a)
+              Hero(stripes = false) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    AssetPicture(a.image)
+                    Column(Modifier.weight(1f)) {
+                        if (a.manufacturer.isNotEmpty()) Text(a.manufacturer, style = MaterialTheme.typography.labelLarge)
+                        Text(a.title, style = MaterialTheme.typography.titleLarge)
                     }
-                    ServerPicture(a.image)
+                }
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                    StatusChip(a, Modifier.weight(1f, fill = false))
+                    // Assets people hold often have no current location; then the default one, named as such.
+                    val place = a.location.ifEmpty { a.home?.let { "${t(R.string.home_location)}: ${it.name}" } ?: t(R.string.no_location) }
+                    Row(Modifier.weight(1f, fill = false), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                        Icon(Icons.Default.Place, t(R.string.location), Modifier.size(18.dp))
+                        Text(place, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
                 }
                 a.holder?.let { h ->
-                    Surface(onClick = { if (a.holderType == "user") app.open(Screen.Person(h)) else if (a.holderType == "asset") app.open(Screen.Detail(h.id)) }, shape = Rounded, color = LocalHeader.current.card, contentColor = LocalHeader.current.text, modifier = Modifier.fillMaxWidth()) {
+                    Surface(onClick = { if (a.holderType == "user") app.open(Screen.Person(h)) else if (a.holderType == "asset") app.open(Screen.Detail(h.id)) }, shape = Rounded, color = LocalHeader.current.card, contentColor = LocalHeader.current.onCard, modifier = Modifier.fillMaxWidth()) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             if (a.holderType == "user") Initial(h.name) else Icon(if (a.holderType == "asset") Icons.Default.Devices else Icons.Default.Place, null)
                             Column { Text(t(R.string.held_by), style = MaterialTheme.typography.labelMedium); Text(h.name, style = MaterialTheme.typography.titleMedium) }
@@ -258,12 +281,12 @@ fun DetailScreen(id: Int) {
                 if (a.holderType == "user") OutlinedButton({ app.open(Screen.Handover(a)) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = Rounded) { Icon(Icons.Default.Description, null); Spacer(Modifier.width(8.dp)); Text(t(R.string.handover_form)) }
                 val dates = mapOf("last_checkout" to R.string.last_checkout, "expected_checkin" to R.string.expected_checkin, "last_audit_date" to R.string.last_audit, "next_audit_date" to R.string.next_audit, "purchase_date" to R.string.purchased, "warranty_expires" to R.string.warranty, "asset_eol_date" to R.string.eol)
                 Lines(listOf(t(R.string.serial) to a.serial, t(R.string.model) to listOf(a.model?.name.orEmpty(), a.modelNumber).filter { it.isNotEmpty() }.joinToString(" · "),
-                    t(R.string.category) to a.category, t(R.string.manufacturer) to a.manufacturer, t(R.string.company) to a.company?.name.orEmpty(),
-                    t(R.string.location) to a.location, t(R.string.home_location) to a.home?.name.orEmpty()) +
-                    a.custom.map { it.name to it.value } + dates.map { t(it.value) to a.dates[it.key].orEmpty() } +
+                    t(R.string.category) to a.category, t(R.string.status) to (if (a.isDeployed) a.status?.name.orEmpty() else ""), t(R.string.company) to a.company?.name.orEmpty(),
+                    t(R.string.home_location) to a.home?.name.orEmpty()) +
+                    a.custom.map { it.name to shownDate(it.value) } + dates.map { t(it.value) to a.dates[it.key].orEmpty() } +
                     listOf(t(R.string.supplier) to a.supplier?.name.orEmpty(), t(R.string.order) to a.order, t(R.string.cost) to a.cost, t(R.string.notes) to a.notes))
                 TextButton({ showHistory = !showHistory }) { Icon(Icons.Default.History, null); Spacer(Modifier.width(8.dp)); Text(t(R.string.history)) }
-                if (showHistory) History("hardware/$id/history?limit=20")
+                if (showHistory) History("hardware/$id/history?limit=20", a.custom.associate { it.column to it.name })
               }
             }
         }
@@ -271,33 +294,63 @@ fun DetailScreen(id: Int) {
 }
 
 @Composable
-private fun History(path: String) {
+private fun History(path: String, names: Map<String, String>) {
     val history = load(path) { it.get(path).optJSONArray("rows").objects() }
     history.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-    history.value?.forEach { HistoryRow(it, "") }
+    history.value?.takeIf { it.isNotEmpty() }?.let { rows -> Panel { Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { rows.forEachIndexed { i, h -> HistoryRow(h, "", names, last = i == rows.lastIndex) } } } }
 }
 
+private val pickNames = mapOf("model_id" to R.string.model, "status_id" to R.string.status, "rtd_location_id" to R.string.home_location, "company_id" to R.string.company, "supplier_id" to R.string.supplier)
+
+private val columnNames = mapOf("asset_tag" to R.string.tag, "serial" to R.string.serial, "name" to R.string.name, "notes" to R.string.notes, "order_number" to R.string.order, "purchase_date" to R.string.purchased,
+    "purchase_cost" to R.string.cost, "warranty_months" to R.string.warranty_months, "next_audit_date" to R.string.next_audit, "last_audit_date" to R.string.last_audit,
+    "expected_checkin" to R.string.expected_checkin, "last_checkout" to R.string.last_checkout, "requestable" to R.string.requestable, "byod" to R.string.byod)
+
+/** Pressing it shows what changed. [names] are the names of custom fields by column. [onPress] is for lists where a press does something else; the arrow still works there. */
 @Composable
-fun HistoryRow(h: JSONObject, item: String) {
-    Row(Modifier.padding(vertical = 8.dp), Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.padding(top = 7.dp).size(10.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
-        Column {
-            Text(listOf(h.str("action_type"), item, h.named("target")).filter { it.isNotEmpty() }.joinToString(" · "), style = MaterialTheme.typography.bodyLarge)
-            Text(listOf(h.date("created_at"), h.named("created_by")).filter { it.isNotEmpty() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            h.str("note").takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+fun HistoryRow(h: JSONObject, item: String, names: Map<String, String> = emptyMap(), last: Boolean = false, onPress: (() -> Unit)? = null) {
+    val changes = remember(h) { changesIn(h) }
+    var open by rememberSaveable(h.optInt("id")) { mutableStateOf(false) }
+    val press = onPress ?: if (changes.isEmpty()) null else ({ open = !open })
+    Column(if (press == null) Modifier else Modifier.clickable(onClick = press)) {
+        Row(Modifier.padding(vertical = 8.dp), Arrangement.spacedBy(12.dp)) {
+            if (!LocalApp.current.legacy) Box(Modifier.padding(top = 7.dp).size(10.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+            Column(Modifier.weight(1f)) {
+                Text(listOf(h.str("action_type"), item, h.named("target")).filter { it.isNotEmpty() }.joinToString(" · "), style = MaterialTheme.typography.bodyLarge)
+                Text(listOf(h.date("created_at"), h.named("created_by")).filter { it.isNotEmpty() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                h.str("note").takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            }
+            if (changes.isNotEmpty()) IconButton({ open = !open }) { Icon(if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore, t(R.string.what_changed)) }
         }
+        if (open) Column(Modifier.padding(start = 22.dp, bottom = 12.dp), Arrangement.spacedBy(8.dp)) {
+            changes.forEach { c ->
+                Column {
+                    Text(names[c.field] ?: columnNames[c.field]?.let { t(it) } ?: c.field.replace(Regex("^_snipeit_|_\\d+$"), "").replace('_', ' ').trim().replaceFirstChar { it.uppercase() },
+                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    @Composable fun Side(label: Int, text: String) = Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(t(label), Modifier.width(48.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(shownDate(text).ifEmpty { t(R.string.empty_value) }, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Side(R.string.old_value, c.old)
+                    Side(R.string.new_value, c.new)
+                }
+            }
+        }
+        if (!last) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }
 
+/** The picture of the asset, or an icon in its place. */
 @Composable
-private fun ServerPicture(url: String) {
+private fun AssetPicture(url: String) {
     val app = LocalApp.current
     // shortcut: loaded again each time and not kept, add a cache if lists ever show pictures
     val picture by produceState<android.graphics.Bitmap?>(null, url) {
         value = if (url.isEmpty()) null else runCatching { app.api!!.picture(url)?.let { withContext(Dispatchers.IO) { smallPicture(ImageDecoder.createSource(java.nio.ByteBuffer.wrap(it)), 400) } } }.getOrNull()
     }
-    picture?.let { Image(it.asImageBitmap(), null, Modifier.size(88.dp).clip(Rounded).background(Color.White)) }
+    val frame = Modifier.size(64.dp).clip(Rounded)
+    picture?.let { Image(it.asImageBitmap(), null, frame.background(Color.White)) }
+        ?: Box(frame.background(MaterialTheme.colorScheme.surfaceContainer), Alignment.Center) { Icon(Icons.Default.Devices, null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary) }
 }
 
 /** A form for one thing: fields, one button, and back when it worked. */
@@ -441,7 +494,7 @@ fun BatchScreen(mode: Mode, person: Option?, ready: List<Asset>) {
                     if (asset == null) problem = if (found.isEmpty()) unknown else several
                     else if (asset.id in saved) problem = twice
                     else {
-                        app.api!!.send("POST", "hardware/${asset.id}/${mode.name.lowercase()}", body)
+                        patiently { app.api!!.send("POST", "hardware/${asset.id}/${mode.name.lowercase()}", body) }
                         saved.add(asset.id)
                         app.changes++
                     }
@@ -454,6 +507,7 @@ fun BatchScreen(mode: Mode, person: Option?, ready: List<Asset>) {
     }
     fun scan(code: String) { save(code) { app.api!!.find(code) } }
     OnScan(::scan)
+    val toList = rememberFinder(pending)
 
     Page(t(mode.title) + if (saved.isEmpty()) "" else " (${lines.count { it.problem == null }})", bottom = {
         if (pending.isNotEmpty()) BigButton("${t(mode.title)}: ${t(R.string.count, pending.size)}", busy = waiting > 0) {
@@ -470,8 +524,11 @@ fun BatchScreen(mode: Mode, person: Option?, ready: List<Asset>) {
                         Mode.AUDIT -> AuditFields(location, { location = it }, move, { move = it }, next, { next = it }, note, { note = it })
                     }
                     ScanPrompt(t(R.string.saved_at_once))
-                    PhotoButton(true) { app.open(Screen.Photos(it, mode, target)) }
                     SearchField(t(R.string.tag_or_serial), typed, { typed = it }, icon = Icons.Default.Check, onDone = { if (typed.isNotBlank()) { scan(typed); typed = "" } })
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PasteButton(Modifier.weight(1f), waiting == 0, R.string.paste_help) { list -> toList(list.map { it[0] }) }
+                        PhotoButton(true, Modifier.weight(1f)) { app.open(Screen.Photos(it, mode, target)) }
+                    }
                     if (waiting > 0) LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
             }
@@ -531,6 +588,7 @@ private class Extra(j: JSONObject) {
 @Composable
 fun EditScreen(screen: Screen.Edit) {
     val asset = screen.asset
+    val shared = screen.shared
     val tag = screen.tag
     val app = LocalApp.current
     val context = LocalContext.current
@@ -538,14 +596,14 @@ fun EditScreen(screen: Screen.Edit) {
     val fields = remember {
         mutableStateMapOf("asset_tag" to (asset?.tag ?: tag), "serial" to (asset?.serial ?: screen.serial), "name" to asset?.name.orEmpty(), "notes" to asset?.notes.orEmpty(),
             "order_number" to asset?.order.orEmpty(), "purchase_cost" to asset?.cost.orEmpty(), "warranty_months" to asset?.warranty.orEmpty(),
-            "purchase_date" to asset?.dates?.get("purchase_date").orEmpty(), "next_audit_date" to asset?.dates?.get("next_audit_date").orEmpty()
+            "purchase_date" to asset?.isoDates?.get("purchase_date").orEmpty(), "next_audit_date" to asset?.isoDates?.get("next_audit_date").orEmpty()
         ).apply { asset?.custom?.forEach { put(it.column, it.value) } }
     }
-    val before = remember { fields.toMap() }
-    val picksBefore = remember { mapOf("model_id" to asset?.model, "status_id" to asset?.status, "rtd_location_id" to asset?.home, "company_id" to asset?.company, "supplier_id" to asset?.supplier) }
-    val picks = remember { mutableStateMapOf<String, Option?>().apply { putAll(picksBefore) } }
-    var requestable by remember { mutableStateOf(asset?.requestable ?: false) }
-    var byod by remember { mutableStateOf(asset?.byod ?: false) }
+    val before = remember { fields.toMap().also { shared?.start?.fields?.let(fields::putAll) } }
+    val picksBefore = remember { mapOf("model_id" to (asset?.model ?: shared?.model), "status_id" to asset?.status, "rtd_location_id" to asset?.home, "company_id" to asset?.company, "supplier_id" to asset?.supplier) }
+    val picks = remember { mutableStateMapOf<String, Option?>().apply { putAll(picksBefore); shared?.start?.picks?.let(::putAll) } }
+    var requestable by remember { mutableStateOf(asset?.requestable ?: shared?.start?.requestable ?: false) }
+    var byod by remember { mutableStateOf(asset?.byod ?: shared?.start?.byod ?: false) }
     var codes by remember { mutableStateOf(screen.codes) }
     var reading by remember { mutableStateOf(false) }
     var picture by remember { mutableStateOf<Uri?>(null) }
@@ -557,6 +615,7 @@ fun EditScreen(screen: Screen.Edit) {
     val noCode = t(R.string.no_code)
     /** Into the field the person tapped, else into the empty one the code looks right for. Never over something already there. */
     fun place(code: String) {
+        if (shared != null && focused.isEmpty()) { app.message = pickField; return }
         val (text, isTag) = app.sort(code) ?: (latinDigits(code.trim()) to null)
         val empty = listOf("asset_tag", "serial").filter { fields[it].isNullOrBlank() }
         val key = focused.ifEmpty { if (isTag == null) empty.singleOrNull().orEmpty() else (if (isTag) "asset_tag" else "serial").takeIf { it in empty }.orEmpty() }
@@ -604,7 +663,16 @@ fun EditScreen(screen: Screen.Edit) {
                 picks.forEach { (key, o) -> if (o?.id != picksBefore[key]?.id) body.put(key, o?.id ?: JSONObject.NULL) }
                 if (requestable != (asset?.requestable ?: false)) body.put("requestable", requestable)
                 if (byod != (asset?.byod ?: false)) body.put("byod", byod)
-                if (asset == null) body.put("asset_tag", fields["asset_tag"]!!.trim())
+                if (asset == null && shared == null) body.put("asset_tag", fields["asset_tag"]!!.trim())
+                if (shared != null) {
+                    val names = extras.value.orEmpty().associate { it.column to it.label }
+                    val summary = picks.filter { (k, o) -> o != null && o.id != picksBefore[k]?.id }.map { (k, o) -> context.getString(pickNames[k]!!) to o!!.name } +
+                        body.keys().asSequence().filter { it in fields }.map { k -> (names[k] ?: columnNames[k]?.let(context::getString) ?: k) to fields[k]!! } +
+                        listOf(R.string.requestable to requestable, R.string.byod to byod).filter { it.second }.map { context.getString(it.first) to "✓" }
+                    shared.onDone(Template(fields.toMap(), picks.toMap(), requestable, byod, summary, body))
+                    app.back()
+                    return@attempt
+                }
                 picture?.let { uri ->
                     val jpeg = withContext(Dispatchers.IO) { ByteArrayOutputStream().also { smallPicture(ImageDecoder.createSource(context.contentResolver, uri), 1600).compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray() }
                     body.put("image", "data:image/jpeg;base64," + Base64.encodeToString(jpeg, Base64.NO_WRAP))
@@ -623,13 +691,17 @@ fun EditScreen(screen: Screen.Edit) {
         } finally { busy = false }
     }
 
-    Page(if (asset == null) t(R.string.add) else asset.tag, bottom = { BigButton(t(R.string.save), fields["asset_tag"]!!.isNotBlank() && model != null && picks["status_id"] != null && datesFine && extras.value != null, busy) { save() } }) {
+    val something = fields.keys.any(::changed) || picks.any { (k, o) -> o != null && o.id != picksBefore[k]?.id }
+    val complete = if (shared?.adding == false) something else (shared != null || fields["asset_tag"]!!.isNotBlank()) && model != null && picks["status_id"] != null
+    Page(if (shared != null) t(if (shared.adding) R.string.same_for_all else R.string.change_for_all) else asset?.tag ?: t(R.string.add), bottom = { BigButton(t(if (shared == null) R.string.save else R.string.apply), complete && datesFine && extras.value != null, busy) { save() } }) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).arrive().padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(12.dp)) {
             @Composable fun Input(key: String, label: String, lines: Int = 1, number: Boolean = false) = Field(label, fields[key].orEmpty(), { fields[key] = it }, Modifier.onFocusChanged { if (it.isFocused) focused = key }, lines, number)
             @Composable fun Pick(key: String, label: Int, list: String) = Picker(t(label), list, picks[key]) { picks[key] = it }
             @Composable fun Date(key: String, label: String) = DateField(label, fields[key].orEmpty(), before[key].orEmpty()) { fields[key] = it }
             @Composable fun Check(label: Int, on: Boolean, set: (Boolean) -> Unit) = Row(Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = set), verticalAlignment = Alignment.CenterVertically) { Switch(on, null); Spacer(Modifier.width(12.dp)); Text(t(label)) }
 
+            if (shared?.adding == false) Text(t(R.string.only_filled), style = MaterialTheme.typography.bodySmall)
+            if (shared == null) {
             Text(t(R.string.scan_into_field), style = MaterialTheme.typography.bodySmall)
             PhotoButton(false, busy = reading) { uris -> scope.launch { reading = true; app.attempt {
                 app.learn()
@@ -643,6 +715,7 @@ fun EditScreen(screen: Screen.Edit) {
             Input("asset_tag", t(R.string.tag))
             Input("serial", t(R.string.serial))
             OutlinedButton(app::openCamera, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = Rounded) { Icon(Icons.Default.PhotoCamera, null); Spacer(Modifier.width(8.dp)); Text(t(R.string.scan_camera)) }
+            }
             Pick("model_id", R.string.model, "models")
             extras.error?.let { Text(it, color = MaterialTheme.colorScheme.error); TextButton(extras.retry) { Text(t(R.string.retry)) } }
             extras.value?.forEach { f ->
@@ -657,7 +730,7 @@ fun EditScreen(screen: Screen.Edit) {
                 }
             }
             Pick("status_id", R.string.status, "statuslabels")
-            Input("name", t(R.string.name))
+            if (shared == null) Input("name", t(R.string.name))
             Pick("rtd_location_id", R.string.home_location, "locations")
             Input("notes", t(R.string.notes), 2)
             TextButton({ more = !more }) { Icon(if (more) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null); Spacer(Modifier.width(8.dp)); Text(t(R.string.more)) }
@@ -669,9 +742,11 @@ fun EditScreen(screen: Screen.Edit) {
                 Input("purchase_cost", t(R.string.cost), number = true)
                 Input("warranty_months", t(R.string.warranty_months), number = true)
                 Date("next_audit_date", t(R.string.next_audit))
-                Check(R.string.requestable, requestable) { requestable = it }
-                Check(R.string.byod, byod) { byod = it }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (shared?.adding != false) {
+                    Check(R.string.requestable, requestable) { requestable = it }
+                    Check(R.string.byod, byod) { byod = it }
+                }
+                if (shared == null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton({ allow.launch(android.Manifest.permission.CAMERA) }, Modifier.weight(1f)) { Text(t(R.string.take_photo)) }
                     OutlinedButton({ choose.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.weight(1f)) { Text(t(R.string.choose_picture)) }
                 }
@@ -719,6 +794,17 @@ fun SettingsScreen() {
                     SegmentedButton(app.look == key, { app.chooseLook(key) }, SegmentedButtonDefaults.itemShape(i, 3)) { Text(t(name)) }
                 }
             }
+            Text(t(R.string.theme), style = MaterialTheme.typography.titleMedium)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                SegmentedButton(!app.legacy, { app.chooseLegacy(false) }, SegmentedButtonDefaults.itemShape(0, 2)) { Text(t(R.string.theme_new)) }
+                SegmentedButton(app.legacy, { app.chooseLegacy(true) }, SegmentedButtonDefaults.itemShape(1, 2)) { Text(t(R.string.theme_legacy)) }
+            }
+            Text(t(R.string.dates), style = MaterialTheme.typography.titleMedium)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                // Four fit side by side only without the tick.
+                Dates.entries.forEachIndexed { i, d -> SegmentedButton(dateStyle == d, { app.chooseDates(d) }, SegmentedButtonDefaults.itemShape(i, Dates.entries.size), icon = {}) { Text(t(d.title), maxLines = 1) } }
+            }
+            if (dateStyle != Dates.SITE) Text(shownDate(java.time.LocalDate.now().toString()), style = MaterialTheme.typography.bodySmall)
             if (app.canSetLanguage) {
                 Text(t(R.string.language), style = MaterialTheme.typography.titleMedium)
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {

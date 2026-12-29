@@ -22,8 +22,6 @@ fun plain(text: String): String =
     if ('&' in text || '<' in text) HtmlCompat.fromHtml(text, HtmlCompat.FROM_HTML_MODE_COMPACT).toString().trim() else text
 
 fun JSONObject.str(key: String): String = if (isNull(key)) "" else plain(optString(key))
-/** Dates come as {date|datetime, formatted}; "formatted" is in the calendar the site uses. */
-fun JSONObject.date(key: String): String = obj(key)?.str("formatted").orEmpty()
 fun JSONObject.obj(key: String): JSONObject? = optJSONObject(key)
 fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
 
@@ -47,14 +45,16 @@ data class Custom(val name: String, val column: String, val value: String)
 data class Asset(
     val id: Int, val tag: String, val name: String, val serial: String,
     val model: Option?, val modelNumber: String, val category: String, val manufacturer: String,
-    val status: Option?, val statusMeta: String,
+    val status: Option?, val statusMeta: String, val statusType: String,
     val holder: Option?, val holderType: String,
     val location: String, val home: Option?, val notes: String,
     val canCheckout: Boolean, val canCheckin: Boolean, val canAudit: Boolean, val canEdit: Boolean,
     val company: Option?, val supplier: Option?, val order: String, val cost: String, val warranty: String,
     val requestable: Boolean, val byod: Boolean, val image: String,
-    val dates: Map<String, String>, val custom: List<Custom>,
+    val dates: Map<String, String>, val isoDates: Map<String, String>, val custom: List<Custom>,
 ) {
+    /** Snipe-IT keeps the label "Ready to Deploy" on an asset somebody has. A label that says more, such as "Needs repair", still counts. */
+    val isDeployed get() = (holder != null || statusMeta == "deployed") && statusType in listOf("", "deployable")
     val title get() = name.ifEmpty { listOf(model?.name.orEmpty(), modelNumber).filter { it.isNotEmpty() }.joinToString(" ") }
 }
 
@@ -68,7 +68,7 @@ fun assetOf(j: JSONObject): Asset {
         id = j.getInt("id"), tag = j.str("asset_tag"), name = j.str("name"), serial = j.str("serial"),
         model = j.option("model"), modelNumber = j.str("model_number"),
         category = j.obj("category")?.str("name").orEmpty(), manufacturer = j.obj("manufacturer")?.str("name").orEmpty(),
-        status = j.option("status_label"), statusMeta = j.obj("status_label")?.str("status_meta").orEmpty(),
+        status = j.option("status_label"), statusMeta = j.obj("status_label")?.str("status_meta").orEmpty(), statusType = j.obj("status_label")?.str("status_type").orEmpty(),
         holder = holder, holderType = j.obj("assigned_to")?.str("type").orEmpty(),
         location = j.obj("location")?.str("name").orEmpty(), home = j.option("rtd_location"), notes = j.str("notes"),
         canCheckout = holder == null && j.optBoolean("user_can_checkout") && actions.optBoolean("checkout"),
@@ -78,9 +78,18 @@ fun assetOf(j: JSONObject): Asset {
         warranty = Regex("\\d+").find(latinDigits(j.str("warranty_months")))?.value.orEmpty(),
         requestable = j.optBoolean("requestable"), byod = j.optBoolean("byod"), image = j.str("image"),
         dates = listOf("last_checkout", "expected_checkin", "last_audit_date", "next_audit_date", "purchase_date", "warranty_expires", "asset_eol_date").associateWith { j.date(it) },
+        isoDates = listOf("purchase_date", "next_audit_date").associateWith { key -> j.obj(key)?.let { it.str("date").ifEmpty { it.str("datetime").take(10) } }.orEmpty() },
         custom = custom.orEmpty(),
     )
 }
+
+/** One field of a history entry. [field] is a column such as purchase_date, or already a name in the site's language. */
+data class Change(val field: String, val old: String, val new: String)
+
+fun changesIn(entry: JSONObject): List<Change> = entry.obj("log_meta")?.let { all ->
+    fun JSONObject.side(key: String) = str(key).replace(Regex("^\\[id: \\d+] "), "")
+    all.keys().asSequence().map { key -> all.obj(key)?.let { Change(plain(key), it.side("old"), it.side("new")) } ?: Change(plain(key), "", all.str(key)) }.filter { it.old != it.new }.toList()
+}.orEmpty()
 
 /** What a scanned code points at. */
 sealed interface Code {
@@ -260,7 +269,7 @@ class Api(val server: String, val token: String) {
     }
 
     private suspend fun byTag(tag: String) = lookup("hardware/bytag/${enc(tag)}")
-    private suspend fun bySerial(serial: String) = lookup("hardware/byserial/${enc(serial)}")
+    suspend fun bySerial(serial: String) = lookup("hardware/byserial/${enc(serial)}")
 
     private suspend fun lookup(path: String): List<Asset> {
         val j = try {

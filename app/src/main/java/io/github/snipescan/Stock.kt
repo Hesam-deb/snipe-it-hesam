@@ -1,6 +1,5 @@
 package io.github.snipescan
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -62,7 +61,7 @@ fun Rows(path: String, wait: Boolean = false, row: @Composable (JSONObject) -> U
 
 @Composable
 fun StockRow(item: JSONObject, onClick: () -> Unit) {
-    Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), onClick) {
+    ListRow(onClick) {
         Row(Modifier.padding(14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(item.str("name"), style = MaterialTheme.typography.titleMedium)
@@ -174,7 +173,7 @@ fun ActivityScreen() {
     Page(t(R.string.activity)) {
         Rows("reports/activity?order=desc&sort=created_at") { h ->
             val asset = h.obj("item")?.takeIf { it.str("type") == "asset" }
-            Column(Modifier.fillMaxWidth().clickable(asset != null) { app.open(Screen.Detail(asset!!.getInt("id"))) }.padding(horizontal = 16.dp, vertical = 4.dp)) { HistoryRow(h, h.named("item")) }
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { HistoryRow(h, h.named("item"), onPress = asset?.let { a -> { app.open(Screen.Detail(a.getInt("id"))) } }) }
         }
     }
 }

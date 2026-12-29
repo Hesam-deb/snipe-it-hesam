@@ -2,9 +2,13 @@
 
 An Android app for managing assets in [Snipe-IT](https://snipeitapp.com) by scanning their labels, on a PDA with a scan key or on any phone with a camera. It talks to Snipe-IT's API and does not show the website. English and Persian.
 
-| First screen | Dark mode | Assets | One asset |
+| First screen | One asset | Add many | Choose several |
 |---|---|---|---|
-| ![First screen](docs/home.png) | ![Dark mode](docs/home-dark.png) | ![List of assets](docs/assets.png) | ![One asset](docs/asset.png) |
+| ![First screen](docs/home.png) | ![One asset](docs/asset.png) | ![Add many](docs/add-many.png) | ![Choose several](docs/choose.png) |
+
+| What changed | List of assets | Dark mode | Legacy theme |
+|---|---|---|---|
+| ![What changed](docs/history.png) | ![List of assets](docs/assets.png) | ![Dark mode](docs/home-dark.png) | ![Legacy theme](docs/legacy.png) |
 
 ## What it does
 
@@ -16,17 +20,28 @@ An Android app for managing assets in [Snipe-IT](https://snipeitapp.com) by scan
 
 **Assets**
 - Check out, check in and audit one asset, or many in a row.
-- Add and edit assets, with custom fields, purchase details and a photo. Dates can be typed as Jalali or Gregorian.
+- Add and edit assets, with custom fields, purchase details and a photo. Dates can be typed as Jalali or Gregorian, or picked from a calendar.
+- An asset somebody has shows as "Deployed", with its location next to it. Labels that say more, such as "Needs repair", stay.
+- Press an entry in the history to see what changed, with the old and the new value.
 - Open the handover form inside the app, on Snipe-IT versions that have it.
+
+**Many at once**
+- **Add many:** fill in the model, status and other details once, then scan the tag and the serial of each device. Nothing is saved before you check the list, and the list survives closing the app. A serial that another asset has is refused.
+- **Edit many:** the same change on every asset in a list, for example a new status or location.
+- Check out, check in and audit by scanning, or tick assets in the list first.
+- Paste a list of tags or serials, or lines from a CSV file with the tag and the serial.
 
 **Reading from photos**
 - Pick photos from the gallery. The app reads every label in them and shows the assets it found. Nothing is saved until you confirm.
+- Assets found can be checked out, checked in, audited or edited together. New devices go to **Add many**, one device per photo.
 - Small or blurred codes get a second, closer look.
 - In the add form, a photo that shows the tag and the serial fills both fields.
 
 **The rest**
 - Look up people, accessories, consumables, components, licences and recent activity. Accessories and consumables can also be checked out.
 - The app takes its name and colour from your Snipe-IT. Light, dark or automatic.
+- **Settings > Dates:** as on the website, Jalali, Gregorian or both.
+- **Settings > Theme > Legacy:** the plain look of the first versions, with the same functions.
 
 ## Install
 
@@ -61,6 +76,8 @@ The scan key works on Point Mobile devices (tested on a PM84). While the app is 
 - Only Point Mobile scan keys are supported. Other PDAs use the camera.
 - Components and licences can only be viewed. Accessories and consumables cannot be edited.
 - No maintenance records.
+- **Add many** needs an asset tag for every device; it does not number them itself.
+- **Edit many** cannot empty a field, and custom fields appear only if all assets have the same model or you choose one.
 - Telling a tag from a serial is a guess, made from the newest 300 assets on your server. Unusual tags can be taken for serials, so the app always offers both.
 - The site colour is read if it is written as `#rgb`, `#rrggbb` or `rgb()`. Otherwise the app keeps its own blue.
 
@@ -78,9 +95,11 @@ The release is signed with the debug key of the computer that builds it. An APK 
 |---|---|
 | `Api.kt` | the API, sign-in, reading codes and dates |
 | `App.kt` | what the screens share, and moving between them |
-| `Look.kt` | colours and the header |
+| `Look.kt` | colours, the header and the legacy theme |
+| `Dates.kt` | Jalali and Gregorian dates, and the calendar |
 | `Parts.kt` | pieces used on many screens |
 | `Screens.kt`, `Stock.kt`, `Photos.kt`, `Document.kt` | the screens |
+| `Many.kt` | adding and editing many assets, pasted lists |
 | `PdaScanner.java` | the scan key |
 
 ## Made with

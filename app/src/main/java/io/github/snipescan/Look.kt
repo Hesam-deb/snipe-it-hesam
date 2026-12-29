@@ -5,9 +5,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -42,17 +45,31 @@ fun contrast(a: Color, b: Color): Float { val (low, high) = listOf(a.luminance()
 private fun Color.until(on: Color, to: Color, enough: Float = 4.5f): Color = (0..20).map { lerp(this, to, it / 20f) }.first { contrast(it, on) >= enough || it == to }
 
 /** The header and everything on it. All of it comes from one colour, whatever a site has chosen, and stays readable. */
-class Header(site: Color, dark: Boolean) {
+class Header(site: Color, dark: Boolean, legacy: ColorScheme? = null) {
     private val base = if (dark) lerp(site, Night, .45f) else site
     /** White, unless the colour is a light one such as yellow. */
-    val text = if (contrast(base, Color.White) >= 3f) Color.White else Color(0xFF14191C)
+    val text = legacy?.onSurface ?: if (contrast(base, Color.White) >= 3f) Color.White else Color(0xFF14191C)
     private val away = if (text == Color.White) Color.Black else Color.White
-    val top = base.until(text, away)
-    val bottom = lerp(top, away, .22f)
-    val card = lerp(top, away, .36f)
+    val top = legacy?.background ?: base.until(text, away)
+    val bottom = legacy?.background ?: lerp(top, away, .22f)
+    val card = legacy?.primaryContainer ?: lerp(top, away, .36f)
+    val onCard = legacy?.onPrimaryContainer ?: text
     val button = site.until(Color.White, Color.Black)
     val line = if (contrast(Amber, card) >= 2f) Amber else text
 }
+
+/** The colours of 0.2.1, the same on every site. */
+fun legacyPalette(dark: Boolean): ColorScheme = if (dark) darkColorScheme(
+    primary = Color(0xFF8CCDF0), onPrimary = Color(0xFF00344B), primaryContainer = Color(0xFF124C67), onPrimaryContainer = Color(0xFFC6E8FB),
+    secondaryContainer = Color(0xFF374955), onSecondaryContainer = Color(0xFFD3E5F2),
+    background = Color(0xFF101518), surface = Color(0xFF101518), surfaceContainer = Color(0xFF1B2226), surfaceContainerHigh = Color(0xFF252D32),
+    surfaceContainerHighest = Color(0xFF2F383D), surfaceContainerLow = Color(0xFF171D21),
+) else lightColorScheme(
+    primary = Color(0xFF1F5A7A), onPrimary = Color.White, primaryContainer = Color(0xFFCDE8F7), onPrimaryContainer = Color(0xFF08364D),
+    secondaryContainer = Color(0xFFDCE7EE), onSecondaryContainer = Color(0xFF22333D),
+    background = Color(0xFFF4F7F9), surface = Color(0xFFF4F7F9), surfaceContainer = Color.White, surfaceContainerHigh = Color(0xFFE9EFF3),
+    surfaceContainerHighest = Color(0xFFDFE7EC), surfaceContainerLow = Color.White,
+)
 
 fun palette(site: Color, dark: Boolean): ColorScheme {
     val mix = { to: Color, part: Float -> lerp(site, to, part) }
@@ -77,14 +94,15 @@ fun Theme(content: @Composable () -> Unit) {
     val app = LocalApp.current
     val dark = when (app.look) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
     val site = app.siteColor?.let { Color(it) } ?: Own
-    val header = remember(site, dark) { Header(site, dark) }
-    val colors = remember(site, dark) { palette(site, dark) }
-    LaunchedEffect(header, colors) { app.colorBars(header.text == Color.White, dark, colors.background.toArgb()) }
+    val legacy = app.legacy
+    val colors = remember(site, dark, legacy) { if (legacy) legacyPalette(dark) else palette(site, dark) }
+    val header = remember(site, dark, legacy) { Header(site, dark, colors.takeIf { legacy }) }
+    LaunchedEffect(header, colors) { app.colorBars(header.text.luminance() > .5f, dark, colors.background.toArgb()) }
     val font = FontFamily(Font(R.font.vazirmatn_regular), Font(R.font.vazirmatn_medium, FontWeight.Medium), Font(R.font.vazirmatn_bold, FontWeight.Bold))
     val t = Typography()
     MaterialTheme(colors, typography = Typography(
         headlineSmall = t.headlineSmall.copy(fontFamily = font, fontWeight = FontWeight.Bold), titleLarge = t.titleLarge.copy(fontFamily = font, fontWeight = FontWeight.Bold),
-        titleMedium = t.titleMedium.copy(fontFamily = font, fontWeight = FontWeight.Bold), titleSmall = t.titleSmall.copy(fontFamily = font),
+        titleMedium = t.titleMedium.copy(fontFamily = font, fontWeight = if (legacy) FontWeight.Medium else FontWeight.Bold), titleSmall = t.titleSmall.copy(fontFamily = font),
         bodyLarge = t.bodyLarge.copy(fontFamily = font), bodyMedium = t.bodyMedium.copy(fontFamily = font), bodySmall = t.bodySmall.copy(fontFamily = font),
         labelLarge = t.labelLarge.copy(fontFamily = font), labelMedium = t.labelMedium.copy(fontFamily = font), labelSmall = t.labelSmall.copy(fontFamily = font),
     )) { CompositionLocalProvider(LocalHeader provides header, LocalDark provides dark, content = content) }
@@ -92,13 +110,14 @@ fun Theme(content: @Composable () -> Unit) {
 
 /**
  * Continues the top bar downwards, with the bars of the app icon faintly at its end. It has to stand still:
- * scrolled under the top bar it would show an edge. [plain] is for a screen where it does scroll.
+ * scrolled under the top bar it would show an edge. [plain] is for a screen where it does scroll. Without [stripes] there are no bars, for a header full of text.
  */
 @Composable
-fun Hero(plain: Boolean = false, content: @Composable ColumnScope.() -> Unit) = CompositionLocalProvider(LocalContentColor provides LocalHeader.current.text) {
+fun Hero(plain: Boolean = false, stripes: Boolean = !plain, content: @Composable ColumnScope.() -> Unit) = CompositionLocalProvider(LocalContentColor provides LocalHeader.current.text) {
     val header = LocalHeader.current
+    if (LocalApp.current.legacy) return@CompositionLocalProvider Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), Arrangement.spacedBy(12.dp), content = content)
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)).background(Brush.verticalGradient(listOf(header.top, if (plain) header.top else header.bottom))).drawBehind {
-        if (plain) return@drawBehind
+        if (!stripes) return@drawBehind
         val unit = 5.dp.toPx()
         var x = size.width - (bars.sum() + 2.5f * bars.size) * unit
         bars.forEach { w ->
@@ -112,6 +131,7 @@ fun Hero(plain: Boolean = false, content: @Composable ColumnScope.() -> Unit) = 
 /** The app icon with its scan line moving. It stops after a few seconds: a screen that keeps drawing empties the battery. */
 @Composable
 fun ScanFrame(size: Dp) {
+    if (LocalApp.current.legacy) return Icon(Icons.Default.QrCodeScanner, null, Modifier.size(size))
     val line = remember { Animatable(0f) }
     LaunchedEffect(Unit) { repeat(3) { line.animateTo(1f, tween(900)); line.animateTo(0f, tween(900)) }; line.animateTo(.5f, tween(450)) }
     val header = LocalHeader.current
@@ -140,15 +160,22 @@ fun Color.soft() = if (LocalDark.current) lerp(this, Color(0xFF1A2227), .65f) el
 
 @Composable
 fun IconBadge(icon: ImageVector, color: Color, size: Dp = 44.dp) =
-    Box(Modifier.size(size).clip(RoundedCornerShape(size * .32f)).background(color.soft()), Alignment.Center) { Icon(icon, null, Modifier.size(size * .55f), tint = color.readable()) }
+    if (LocalApp.current.legacy) Icon(icon, null, Modifier.size(size * .73f), tint = MaterialTheme.colorScheme.primary)
+    else Box(Modifier.size(size).clip(RoundedCornerShape(size * .32f)).background(color.soft()), Alignment.Center) { Icon(icon, null, Modifier.size(size * .55f), tint = color.readable()) }
 
 /** A card. With [onClick] it can be tapped. */
 @Composable
 fun Panel(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
     val color = MaterialTheme.colorScheme.surfaceContainer
-    val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    val border = if (LocalApp.current.legacy) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     if (onClick == null) Surface(modifier, Rounded, color, border = border, content = content) else Surface(onClick, modifier, shape = Rounded, color = color, border = border, content = content)
 }
+
+/** One line of a long list: a card, or in the legacy look plain with a line under it. */
+@Composable
+fun ListRow(onClick: () -> Unit, content: @Composable () -> Unit) =
+    if (LocalApp.current.legacy) Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 4.dp)) { content(); HorizontalDivider(Modifier.padding(horizontal = 12.dp)) }
+    else Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), onClick, content)
 
 @Composable
 fun Heading(text: String) = Text(text, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -156,6 +183,7 @@ fun Heading(text: String) = Text(text, Modifier.padding(top = 4.dp), style = Mat
 /** Slides in once, when the screen opens. Follows the device's "remove animations" setting. */
 @Composable
 fun Modifier.arrive(): Modifier {
+    if (LocalApp.current.legacy) return this
     val shown = remember { Animatable(0f) }
     LaunchedEffect(Unit) { shown.animateTo(1f, tween(260)) }
     return graphicsLayer { alpha = shown.value; translationY = (1 - shown.value) * 24.dp.toPx() }

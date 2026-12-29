@@ -21,26 +21,44 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.core.content.FileProvider
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 
 enum class Mode(val title: Int) { CHECKOUT(R.string.checkout), CHECKIN(R.string.checkin), AUDIT(R.string.audit) }
 
+/** Makes the form fill in many assets at once: new ones if [adding], else only what is changed. [model] decides the custom fields. */
+class Shared(val adding: Boolean, val start: Template?, val model: Option?, val onDone: (Template) -> Unit)
+
 sealed class Screen {
     data object Home : Screen()
-    data class Assets(val filter: String = "") : Screen()
+    /** Keeps what was ticked while another screen is open. */
+    class Assets(val filter: String = "") : Screen() {
+        val chosen = mutableStateListOf<Asset>()
+        var choosing by mutableStateOf(false)
+    }
     data class Detail(val id: Int) : Screen()
     data class Checkout(val asset: Asset) : Screen()
     data class Checkin(val asset: Asset) : Screen()
     data class Audit(val asset: Asset) : Screen()
     data class Handover(val asset: Asset) : Screen()
     /** [codes] were read from a photo and can be tapped into the fields. */
-    class Edit(val asset: Asset? = null, val tag: String = "", val serial: String = "", val codes: List<String> = emptyList(), val onAdded: ((Asset) -> Unit)? = null) : Screen()
+    class Edit(val asset: Asset? = null, val tag: String = "", val serial: String = "", val codes: List<String> = emptyList(), val onAdded: ((Asset) -> Unit)? = null, val shared: Shared? = null) : Screen()
     /** [ready] are assets found in photos, waiting for one tap to save them all. */
     class Batch(val mode: Mode, val person: Option? = null, val ready: List<Asset> = emptyList()) : Screen()
-    /** Keeps what was read, so that opening an asset and coming back does not read all photos again. */
-    class Photos(uris: List<Uri>, val mode: Mode? = null, val person: Option? = null) : Screen() {
+    /** [into] is the list that wants what is found. Keeps what was read, so that opening an asset and coming back does not read all photos again. */
+    class Photos(uris: List<Uri>, val mode: Mode? = null, val person: Option? = null, val into: Screen? = null) : Screen() {
         val photos = uris.map(::Photo)
         val unticked = mutableStateListOf<Int>()
+    }
+    class AddMany(rows: List<NewRow>, start: Template?) : Screen() {
+        val rows = rows.toMutableStateList()
+        var template by mutableStateOf(start)
+        val problems = mutableStateMapOf<NewRow, String>()
+    }
+    class EditMany(assets: List<Asset> = emptyList()) : Screen() {
+        val assets = assets.toMutableStateList()
+        var template by mutableStateOf<Template?>(null)
     }
     data object People : Screen()
     data class Person(val person: Option) : Screen()
@@ -78,11 +96,32 @@ class App(private val activity: MainActivity) {
     /** "light", "dark" or, empty, whatever the device uses. */
     var look by mutableStateOf(prefs.getString("look", "")!!)
         private set
+    /** The look of the first versions, with everything the new one can do. */
+    var legacy by mutableStateOf(prefs.getBoolean("legacy", false))
+        private set
+    fun chooseLegacy(on: Boolean) { legacy = on; prefs.edit().putBoolean("legacy", on).apply() }
+
+    init { dateStyle = Dates.entries.find { it.name == prefs.getString("dates", null) } ?: Dates.SITE }
+    fun chooseDates(style: Dates) { dateStyle = style; prefs.edit().putString("dates", style.name).apply(); changes++ }
+
     fun chooseLook(key: String) { look = key; prefs.edit().putString("look", key).apply() }
     fun colorBars(whiteOnTop: Boolean, dark: Boolean, background: Int) = activity.enableEdgeToEdge(
         if (whiteOnTop) SystemBarStyle.dark(0) else SystemBarStyle.light(0, 0),
         if (dark) SystemBarStyle.dark(background) else SystemBarStyle.light(background, background),
     )
+    /** The batch of new assets being scanned, kept on the device until it is saved. */
+    fun keepDraft(rows: List<NewRow>, template: Template?) {
+        val list = JSONArray().apply { rows.forEach { put(JSONArray().put(it.tag).put(it.serial).put(it.closed)) } }
+        prefs.edit().putString("draft", JSONObject().put("server", api?.server ?: return).put("rows", list).put("template", template?.toJson()).toString()).apply()
+    }
+    fun addMany(): Screen.AddMany {
+        val j = prefs.getString("draft", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
+        val list = j?.optJSONArray("rows") ?: JSONArray()
+        val rows = (0 until list.length()).map { i -> list.getJSONArray(i).let { NewRow(it.getString(0), it.getString(1), it.getBoolean(2)) } }
+        // The numbers of models and places mean something else on another server.
+        return Screen.AddMany(rows, j?.takeIf { it.optString("server") == api?.server }?.obj("template")?.let { runCatching { templateOf(it) }.getOrNull() })
+    }
+
     val lastServer get() = prefs.getString("server", "")!!
 
     val stack = mutableStateListOf<Pair<Int, Screen>>(0 to Screen.Home)
@@ -229,7 +268,9 @@ private fun Root() {
     holder.SaveableStateProvider(key) {
         when (screen) {
             Screen.Home -> HomeScreen()
-            is Screen.Assets -> AssetsScreen(screen.filter)
+            is Screen.Assets -> AssetsScreen(screen)
+            is Screen.AddMany -> AddManyScreen(screen)
+            is Screen.EditMany -> EditManyScreen(screen)
             is Screen.Detail -> DetailScreen(screen.id)
             is Screen.Checkout -> CheckoutScreen(screen.asset)
             is Screen.Checkin -> CheckinScreen(screen.asset)

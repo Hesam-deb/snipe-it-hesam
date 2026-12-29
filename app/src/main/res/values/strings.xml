@@ -154,4 +154,64 @@
     <string name="look_auto">Automatic</string>
     <string name="look_light">Light</string>
     <string name="look_dark">Dark</string>
+    <string name="deployed">Deployed</string>
+    <string name="theme">Theme</string>
+    <string name="theme_new">New</string>
+    <string name="theme_legacy">Legacy</string>
+    <string name="dates">Dates</string>
+    <string name="dates_site">Website</string>
+    <string name="dates_jalali">Jalali</string>
+    <string name="dates_gregorian">Gregorian</string>
+    <string name="dates_both">Both</string>
+    <string name="pick_date">Pick a date</string>
+    <string name="previous_month">Previous month</string>
+    <string name="next_month">Next month</string>
+    <string name="today">Today</string>
+    <string name="what_changed">What changed</string>
+    <string name="old_value">Old</string>
+    <string name="new_value">New</string>
+    <string name="empty_value">(empty)</string>
+    <string-array name="jalali_months">
+        <item>Farvardin</item>
+        <item>Ordibehesht</item>
+        <item>Khordad</item>
+        <item>Tir</item>
+        <item>Mordad</item>
+        <item>Shahrivar</item>
+        <item>Mehr</item>
+        <item>Aban</item>
+        <item>Azar</item>
+        <item>Dey</item>
+        <item>Bahman</item>
+        <item>Esfand</item>
+    </string-array>
+    <string name="no_location">No location</string>
+    <string name="add_many">Add many</string>
+    <string name="edit_many">Edit many</string>
+    <string name="paste_list">Paste a list</string>
+    <string name="add_lines">Add</string>
+    <string name="paste_help">One asset tag or serial per line.</string>
+    <string name="paste_new_help">One device per line: tag and serial with a comma, semicolon or tab between them. Lines copied from a CSV file or a sheet work.</string>
+    <string name="same_for_all">Same for all</string>
+    <string name="change_for_all">Change for all</string>
+    <string name="choose_details">Choose the model, status and other details</string>
+    <string name="only_filled">Only what you fill in here is changed. The rest stays as it is.</string>
+    <string name="apply">Apply</string>
+    <string name="scan_each">Scan the tag and the serial of each device</string>
+    <string name="now_serial">Now the serial of %1$s</string>
+    <string name="now_tag">Now the tag of %1$s</string>
+    <string name="no_serial_next">No serial, next device</string>
+    <string name="no_tag">The asset tag is missing</string>
+    <string name="no_serial">No serial</string>
+    <string name="no_tag_or_serial">This code is not a new tag or serial.</string>
+    <string name="serial_exists">Asset %1$s already has this serial</string>
+    <string name="many_result">Saved: %1$d, left: %2$d</string>
+    <string name="swap">Swap tag and serial</string>
+    <string name="clear_list">Clear the list</string>
+    <string name="scan_to_list">Scan assets to add them to the list</string>
+    <string name="looking_up">Looking up, %1$d left</string>
+    <string name="choose_several">Choose several</string>
+    <string name="stop_choosing">Stop choosing</string>
+    <string name="add_to_list">Add to the list</string>
+    <string name="codes_in_photo">Codes in the photo: %1$s. Press to correct.</string>
 </resources>

@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -162,8 +163,8 @@ private suspend fun App.look(context: Context, photo: Photo) {
     photo.done = true
 }
 
-/** Many photos make many requests; when the server asks to slow down, wait and go on. */
-private suspend fun <T> patiently(block: suspend () -> T): T {
+/** Long lists make many requests; when the server asks to slow down, wait and go on. */
+suspend fun <T> patiently(block: suspend () -> T): T {
     repeat(6) { try { return block() } catch (e: ApiError) { if (e.kind != ApiError.Kind.BUSY) throw e; delay(15_000) } }
     return block()
 }
@@ -173,12 +174,12 @@ fun PhotoButton(several: Boolean, modifier: Modifier = Modifier, busy: Boolean =
     val images = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
     val many = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { if (it.isNotEmpty()) onPick(it) }
     val one = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { if (it != null) onPick(listOf(it)) }
-    OutlinedButton({ if (several) many.launch(images) else one.launch(images) }, modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !busy, shape = Rounded, colors = ButtonDefaults.outlinedButtonColors(MaterialTheme.colorScheme.surfaceContainer)) {
+    OutlinedButton({ if (several) many.launch(images) else one.launch(images) }, modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !busy, shape = Rounded, contentPadding = PaddingValues(8.dp), colors = ButtonDefaults.outlinedButtonColors(MaterialTheme.colorScheme.surfaceContainer)) {
         if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else Icon(Icons.Default.PhotoLibrary, null); Spacer(Modifier.width(8.dp)); Text(t(R.string.from_photos))
     }
 }
 
-/** What was found in the photos. Nothing is saved here: the ticked assets go on to check-out, check-in or audit. */
+/** What was found in the photos. Nothing is saved here: the ticked assets and the new devices go on to the screens that save. */
 @Composable
 fun PhotosScreen(screen: Screen.Photos) {
     val app = LocalApp.current
@@ -189,13 +190,35 @@ fun PhotosScreen(screen: Screen.Photos) {
     OnScan(rememberOpenByCode())
     val chosen = photos.flatMap { it.assets }.distinctBy { it.id }.filter { it.id !in off }
     val reading = photos.any { !it.done }
+    val codesIn = t(R.string.codes_in_photo)
+    /** Photos of devices the server does not know, with the codes in them. */
+    val fresh = photos.filter { it.done && it.assets.isEmpty() && it.problem == null }.mapNotNull { p ->
+        val sorted = p.codes.mapNotNull(app::sort)
+        photoRow(sorted)?.let { row -> row to sorted.map { it.first }.distinct() }
+    }
     Page(t(R.string.from_photos), bottom = {
         Column(Modifier.padding(16.dp), Arrangement.spacedBy(8.dp)) {
             Text(if (reading) t(R.string.reading_photos, photos.count { it.done }, photos.size) else t(R.string.chosen, chosen.size))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val modes = screen.mode?.let { listOf(it) } ?: Mode.entries
-                modes.forEach { m -> Button({ app.replace(Screen.Batch(m, screen.person, chosen)) }, Modifier.weight(1f).heightIn(min = 52.dp), enabled = !reading && chosen.isNotEmpty(), shape = Rounded) { Text(t(m.title)) } }
+            @Composable fun RowScope.Act(text: String, ready: Boolean, go: () -> Unit) = Button(go, Modifier.weight(1f).heightIn(min = 52.dp), enabled = !reading && ready, shape = Rounded, contentPadding = PaddingValues(4.dp)) { Text(text, textAlign = TextAlign.Center) }
+            fun fill(list: Screen.AddMany) = fresh.forEach { (row, codes) ->
+                if (list.rows.none { row.tag.isNotEmpty() && it.tag.equals(row.tag, true) || row.serial.isNotEmpty() && it.serial.equals(row.serial, true) }) {
+                    list.rows.add(row)
+                    // The person has to pick then; pressing the row opens it.
+                    if (row.tag.isEmpty() || row.serial.isEmpty()) list.problems[row] = codesIn.format(codes.joinToString(" · "))
+                }
             }
+            val addToList = t(R.string.add_to_list)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                when (val into = screen.into) {
+                    is Screen.AddMany -> Act("$addToList: ${fresh.size}", fresh.isNotEmpty()) { fill(into); app.back() }
+                    is Screen.EditMany -> Act("$addToList: ${chosen.size}", chosen.isNotEmpty()) { into.assets.addAll(chosen.filter { a -> into.assets.none { it.id == a.id } }); app.back() }
+                    else -> {
+                        (screen.mode?.let { listOf(it) } ?: Mode.entries).forEach { m -> Act(t(m.title), chosen.isNotEmpty()) { app.replace(Screen.Batch(m, screen.person, chosen)) } }
+                        if (screen.mode == null) Act(t(R.string.edit), chosen.isNotEmpty()) { app.replace(Screen.EditMany(chosen)) }
+                    }
+                }
+            }
+            if (screen.into == null && screen.mode == null && fresh.isNotEmpty()) Row { Act("${t(R.string.add_many)}: ${fresh.size}", true) { app.replace(app.addMany().also(::fill)) } }
         }
     }) {
         if (reading) LinearProgressIndicator({ photos.count { it.done } / photos.size.toFloat() }, Modifier.fillMaxWidth())

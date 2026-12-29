@@ -32,8 +32,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+/** Without [args] the text comes unformatted, so it can be filled in later. */
 @Composable
-fun t(id: Int, vararg args: Any) = stringResource(id, *args)
+fun t(id: Int, vararg args: Any) = if (args.isEmpty()) stringResource(id) else stringResource(id, *args)
 
 /** Gives scans to this screen while it is shown. */
 @Composable
@@ -151,18 +152,22 @@ private val Asset.color get() = when {
     else -> Color(0xFF7A4F00)
 }
 
+/** The status as it is: "Deployed" for an asset somebody has, not the "Ready to Deploy" of its label. */
 @Composable
-fun StatusChip(asset: Asset) = Surface(color = asset.color.soft(), contentColor = asset.color.readable(), shape = CircleShape) {
-    Row(Modifier.padding(horizontal = 10.dp, vertical = 3.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-        Box(Modifier.size(7.dp).background(LocalContentColor.current, CircleShape))
-        Text(asset.status?.name.orEmpty(), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+fun StatusChip(asset: Asset, modifier: Modifier = Modifier) {
+    val legacy = LocalApp.current.legacy
+    Surface(modifier, if (legacy) RoundedCornerShape(6.dp) else CircleShape, if (legacy) asset.color else asset.color.soft(), if (legacy) Color.White else asset.color.readable()) {
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 3.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+            if (!legacy) Box(Modifier.size(7.dp).background(LocalContentColor.current, CircleShape))
+            Text(if (asset.isDeployed) t(R.string.deployed) else asset.status?.name.orEmpty(), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
 @Composable
-fun AssetRow(asset: Asset, onClick: () -> Unit) = Panel(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), onClick) {
+fun AssetRow(asset: Asset, ticked: Boolean? = null, onClick: () -> Unit) = ListRow(onClick) {
     Row(Modifier.padding(12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        IconBadge(Icons.Default.Devices, asset.color)
+        if (ticked != null) Checkbox(ticked, null, Modifier.size(44.dp)) else if (!LocalApp.current.legacy) IconBadge(Icons.Default.Devices, asset.color)
         Column(Modifier.weight(1f)) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 Text(asset.tag, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
@@ -191,22 +196,13 @@ fun SearchField(label: String, value: String, onChange: (String) -> Unit, modifi
 }
 
 @Composable
-private fun fieldColors() = MaterialTheme.colorScheme.surfaceContainer.let { OutlinedTextFieldDefaults.colors(focusedContainerColor = it, unfocusedContainerColor = it, errorContainerColor = it, unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = .5f)) }
+fun fieldColors() = MaterialTheme.colorScheme.surfaceContainer.let { OutlinedTextFieldDefaults.colors(focusedContainerColor = it, unfocusedContainerColor = it, errorContainerColor = it, unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = .5f)) }
 
 @Composable
 fun Field(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, lines: Int = 1, number: Boolean = false, onDone: (() -> Unit)? = null) =
     OutlinedTextField(value, onChange, modifier.fillMaxWidth(), label = { Text(label) }, singleLine = lines == 1, minLines = lines, shape = Rounded, colors = fieldColors(),
         keyboardOptions = if (number) KeyboardOptions(keyboardType = KeyboardType.Number) else if (onDone == null) KeyboardOptions.Default else KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = onDone?.let { { it() } }))
-
-/** A typed date in either calendar. Under it stands the date that will be saved. */
-@Composable
-fun DateField(label: String, value: String, saved: String = "", onChange: (String) -> Unit) {
-    val iso = isoDate(value)
-    val changed = value != saved && value.isNotBlank()
-    OutlinedTextField(value, onChange, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true, shape = Rounded, colors = fieldColors(), isError = changed && iso == null,
-        placeholder = { Text("1405/10/08 · 2026-12-29") }, supportingText = { if (changed) Text(iso ?: t(R.string.bad_date)) })
-}
 
 /** Label and text, one under the other; empty ones are left out. */
 @Composable
@@ -306,14 +302,14 @@ fun Empty(text: String) = Text(text, Modifier.fillMaxWidth().padding(32.dp), tex
 @Composable
 fun ScanPrompt(text: String) {
     val app = LocalApp.current
-    Surface(color = LocalHeader.current.card, contentColor = LocalHeader.current.text, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+    Surface(color = LocalHeader.current.card, contentColor = LocalHeader.current.onCard, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             ScanFrame(48.dp)
             Column(Modifier.weight(1f)) {
                 Text(text, style = MaterialTheme.typography.titleMedium)
                 if (app.hasScanner && !app.isPhone) Text(t(R.string.press_key), style = MaterialTheme.typography.bodyMedium)
             }
-            Button(app::openCamera, colors = ButtonDefaults.buttonColors(Color.White, LocalHeader.current.button), shape = Rounded, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
+            Button(app::openCamera, colors = if (app.legacy) ButtonDefaults.buttonColors() else ButtonDefaults.buttonColors(Color.White, LocalHeader.current.button), shape = Rounded, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
                 Icon(Icons.Default.PhotoCamera, null, Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); Text(t(R.string.camera))
             }
         }

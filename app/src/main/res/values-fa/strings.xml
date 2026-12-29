@@ -153,4 +153,64 @@
     <string name="look_auto">خودکار</string>
     <string name="look_light">روشن</string>
     <string name="look_dark">تیره</string>
+    <string name="deployed">تحویل‌شده</string>
+    <string name="theme">طرح</string>
+    <string name="theme_new">جدید</string>
+    <string name="theme_legacy">قدیمی</string>
+    <string name="dates">تاریخ‌ها</string>
+    <string name="dates_site">سایت</string>
+    <string name="dates_jalali">شمسی</string>
+    <string name="dates_gregorian">میلادی</string>
+    <string name="dates_both">هر دو</string>
+    <string name="pick_date">انتخاب تاریخ</string>
+    <string name="previous_month">ماه قبل</string>
+    <string name="next_month">ماه بعد</string>
+    <string name="today">امروز</string>
+    <string name="what_changed">چه چیزی تغییر کرد</string>
+    <string name="old_value">قبلی</string>
+    <string name="new_value">جدید</string>
+    <string name="empty_value">(خالی)</string>
+    <string-array name="jalali_months">
+        <item>فروردین</item>
+        <item>اردیبهشت</item>
+        <item>خرداد</item>
+        <item>تیر</item>
+        <item>مرداد</item>
+        <item>شهریور</item>
+        <item>مهر</item>
+        <item>آبان</item>
+        <item>آذر</item>
+        <item>دی</item>
+        <item>بهمن</item>
+        <item>اسفند</item>
+    </string-array>
+    <string name="no_location">بدون مکان</string>
+    <string name="add_many">افزودن گروهی</string>
+    <string name="edit_many">ویرایش گروهی</string>
+    <string name="paste_list">چسباندن فهرست</string>
+    <string name="add_lines">افزودن</string>
+    <string name="paste_help">در هر خط یک شماره اموال یا سریال.</string>
+    <string name="paste_new_help">در هر خط یک دستگاه: شماره اموال و سریال، با ویرگول انگلیسی، نقطه‌ویرگول انگلیسی یا تب بین آن‌ها. خط‌های کپی‌شده از فایل CSV یا اکسل هم کار می‌کند.</string>
+    <string name="same_for_all">مشترک برای همه</string>
+    <string name="change_for_all">تغییر برای همه</string>
+    <string name="choose_details">مدل، وضعیت و جزئیات دیگر را انتخاب کنید</string>
+    <string name="only_filled">فقط چیزی که اینجا پر کنید تغییر می‌کند. بقیه همان‌طور می‌ماند.</string>
+    <string name="apply">اعمال</string>
+    <string name="scan_each">شماره اموال و سریال هر دستگاه را اسکن کنید</string>
+    <string name="now_serial">حالا سریال %1$s</string>
+    <string name="now_tag">حالا شماره اموال %1$s</string>
+    <string name="no_serial_next">سریال ندارد، دستگاه بعدی</string>
+    <string name="no_tag">شماره اموال ندارد</string>
+    <string name="no_serial">بدون سریال</string>
+    <string name="no_tag_or_serial">این کد شماره اموال یا سریال جدید نیست.</string>
+    <string name="serial_exists">دارایی %1$s همین سریال را دارد</string>
+    <string name="many_result">ذخیره‌شده: %1$d، باقی‌مانده: %2$d</string>
+    <string name="swap">جابه‌جایی شماره اموال و سریال</string>
+    <string name="clear_list">پاک کردن فهرست</string>
+    <string name="scan_to_list">دارایی‌ها را اسکن کنید تا به فهرست اضافه شوند</string>
+    <string name="looking_up">در حال جست‌وجو، %1$d مانده</string>
+    <string name="choose_several">انتخاب چندتایی</string>
+    <string name="stop_choosing">پایان انتخاب</string>
+    <string name="add_to_list">افزودن به فهرست</string>
+    <string name="codes_in_photo">کدهای داخل عکس: %1$s. برای اصلاح بزنید.</string>
 </resources>
