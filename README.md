@@ -8,8 +8,12 @@
 **What this version adds to Snipe-IT 8.8.7**
 
 - **Handover forms:** a document for what a person receives, from your own templates, in English or Persian. Print it, save it as PDF, or sign it on screen.
-- **Repair workshop labels:** record when and how a device was sent, and print a label with a design you can edit.
+- **Repair workshop labels:** record when and how a device was sent, and print a label with a design you can edit, on A5, A6, or four A6 labels on one A4 sheet to cut.
+- **Macros:** buttons on the asset page that do several steps together, such as check in, change the status and open a repair.
+- **Persian and Jalali:** rewritten Persian, a right-to-left layout, and Jalali dates everywhere, alone or next to the Gregorian date.
 - **Jira:** print both from Jira issues with [Snipe-IT for Jira Data Center](https://github.com/Hesam-deb/snipeit-jira-dc).
+
+What changed in each version: [release notes](RELEASE_NOTES.md).
 
 **Install with Docker**
 
